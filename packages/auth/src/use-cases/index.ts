@@ -16,3 +16,4 @@ export * from './invite-to-organization.js';
 export * from './accept-invitation.js';
 export * from './update-member-role.js';
 export * from './remove-member.js';
+export * from './list-organization-members.js';
