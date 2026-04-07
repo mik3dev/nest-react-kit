@@ -12,3 +12,4 @@ export * from './request-password-reset.js';
 export * from './consume-password-reset.js';
 export * from './create-organization.js';
 export * from './switch-current-organization.js';
+export * from './invite-to-organization.js';
