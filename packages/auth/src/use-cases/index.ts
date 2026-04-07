@@ -14,3 +14,4 @@ export * from './create-organization.js';
 export * from './switch-current-organization.js';
 export * from './invite-to-organization.js';
 export * from './accept-invitation.js';
+export * from './update-member-role.js';
