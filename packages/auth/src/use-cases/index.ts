@@ -8,3 +8,4 @@ export * from './request-magic-link.js';
 export * from './consume-magic-link.js';
 export * from './request-email-verification.js';
 export * from './confirm-email-verification.js';
+export * from './request-password-reset.js';
