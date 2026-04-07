@@ -10,3 +10,4 @@ export * from './request-email-verification.js';
 export * from './confirm-email-verification.js';
 export * from './request-password-reset.js';
 export * from './consume-password-reset.js';
+export * from './create-organization.js';
