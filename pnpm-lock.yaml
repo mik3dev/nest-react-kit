@@ -98,6 +98,22 @@ importers:
         specifier: ^6.0.3
         version: 6.4.2(@types/node@22.19.17)(terser@5.46.1)
 
+  packages/auth:
+    dependencies:
+      '@repo/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      '@vitest/coverage-v8':
+        specifier: ^2.1.8
+        version: 2.1.9(vitest@2.1.9(@types/node@22.19.17)(terser@5.46.1))
+      typescript:
+        specifier: ^5.6.3
+        version: 5.9.3
+      vitest:
+        specifier: ^2.1.8
+        version: 2.1.9(@types/node@22.19.17)(terser@5.46.1)
+
   packages/core:
     dependencies:
       ulid:
