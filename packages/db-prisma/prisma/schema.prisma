@@ -1,0 +1,107 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                  String    @id
+  email               String    @unique
+  hashedPassword      String?
+  name                String
+  emailVerifiedAt     DateTime?
+  failedLoginAttempts Int       @default(0)
+  lockedUntil         DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  memberships        Membership[]
+  sessions           Session[]
+  createdApiKeys     ApiKey[]            @relation("ApiKeyCreator")
+  verificationTokens VerificationToken[]
+}
+
+model Organization {
+  id         String   @id
+  name       String
+  slug       String   @unique
+  isPersonal Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  memberships        Membership[]
+  apiKeys            ApiKey[]
+  verificationTokens VerificationToken[]
+}
+
+model Membership {
+  id             String   @id
+  userId         String
+  organizationId String
+  role           String
+  createdAt      DateTime @default(now())
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, organizationId])
+  @@index([organizationId])
+}
+
+model Session {
+  id                    String   @id
+  userId                String
+  currentOrganizationId String
+  hashedRefreshToken    String
+  userAgent             String?
+  ip                    String?
+  expiresAt             DateTime
+  createdAt             DateTime @default(now())
+  lastUsedAt            DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model ApiKey {
+  id              String    @id
+  organizationId  String
+  createdByUserId String
+  name            String
+  prefix          String    @unique
+  hashedSecret    String
+  scopes          String
+  ipAllowlist     String
+  expiresAt       DateTime?
+  lastUsedAt      DateTime?
+  revokedAt       DateTime?
+  createdAt       DateTime  @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy    User         @relation("ApiKeyCreator", fields: [createdByUserId], references: [id])
+
+  @@index([organizationId])
+}
+
+model VerificationToken {
+  id             String    @id
+  purpose        String
+  hashedToken    String    @unique
+  userId         String?
+  email          String?
+  organizationId String?
+  metadata       String    @default("{}")
+  expiresAt      DateTime
+  consumedAt     DateTime?
+  createdAt      DateTime  @default(now())
+
+  user         User?         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+
+  @@index([purpose, expiresAt])
+}
