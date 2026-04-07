@@ -19,3 +19,4 @@ export * from './remove-member.js';
 export * from './list-organization-members.js';
 export * from './issue-api-key.js';
 export * from './revoke-api-key.js';
+export * from './list-api-keys.js';
