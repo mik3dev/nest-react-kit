@@ -22,3 +22,4 @@ export * from './revoke-api-key.js';
 export * from './list-api-keys.js';
 export * from './authenticate-api-key.js';
 export * from './update-user-profile.js';
+export * from './list-user-sessions.js';
