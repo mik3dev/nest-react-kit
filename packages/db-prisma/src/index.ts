@@ -3,3 +3,4 @@ export * from './repositories/prisma-user-repository.js';
 export * from './repositories/prisma-organization-repository.js';
 export * from './repositories/prisma-membership-repository.js';
 export * from './repositories/prisma-session-repository.js';
+export * from './repositories/prisma-api-key-repository.js';
