@@ -4,3 +4,4 @@ export * from './refresh-session.js';
 export * from './logout.js';
 export * from './logout-all-sessions.js';
 export * from './change-password.js';
+export * from './request-magic-link.js';
