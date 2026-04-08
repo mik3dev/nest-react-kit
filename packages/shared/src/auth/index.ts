@@ -4,3 +4,6 @@ export * from './magic-link.dto.js';
 export * from './verify-email.dto.js';
 export * from './forgot-password.dto.js';
 export * from './reset-password.dto.js';
+export * from './update-profile.dto.js';
+export * from './change-password.dto.js';
+export * from './switch-organization.dto.js';
