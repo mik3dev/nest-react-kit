@@ -6,15 +6,21 @@ import {
   type UseQueryResult,
 } from '@tanstack/react-query';
 import type {
+  AcceptInvitationDto,
   ForgotPasswordDto,
   LoginDto,
+  MagicLinkConsumeDto,
   MagicLinkRequestDto,
   RegisterDto,
   ResetPasswordDto,
+  VerifyEmailConfirmDto,
 } from '@repo/shared';
 
 import { ApiError } from '../../lib/api-error.js';
 import {
+  acceptInvitation,
+  confirmEmailVerification,
+  consumeMagicLink,
   fetchMe,
   forgotPassword,
   login,
@@ -100,5 +106,43 @@ export function useRequestMagicLink(): UseMutationResult<
 > {
   return useMutation<{ ok: true }, ApiError, MagicLinkRequestDto>({
     mutationFn: requestMagicLink,
+  });
+}
+
+export function useConfirmEmailVerification(): UseMutationResult<
+  { ok: true },
+  ApiError,
+  VerifyEmailConfirmDto
+> {
+  return useMutation<{ ok: true }, ApiError, VerifyEmailConfirmDto>({
+    mutationFn: confirmEmailVerification,
+  });
+}
+
+export function useConsumeMagicLink(): UseMutationResult<
+  { ok: true },
+  ApiError,
+  MagicLinkConsumeDto
+> {
+  const qc = useQueryClient();
+  return useMutation<{ ok: true }, ApiError, MagicLinkConsumeDto>({
+    mutationFn: consumeMagicLink,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ME_QUERY_KEY });
+    },
+  });
+}
+
+export function useAcceptInvitation(): UseMutationResult<
+  { ok: true; userId: string; membershipId: string },
+  ApiError,
+  AcceptInvitationDto
+> {
+  return useMutation<
+    { ok: true; userId: string; membershipId: string },
+    ApiError,
+    AcceptInvitationDto
+  >({
+    mutationFn: acceptInvitation,
   });
 }

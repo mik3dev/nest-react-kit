@@ -1,9 +1,12 @@
 import type {
+  AcceptInvitationDto,
   ForgotPasswordDto,
   LoginDto,
+  MagicLinkConsumeDto,
   MagicLinkRequestDto,
   RegisterDto,
   ResetPasswordDto,
+  VerifyEmailConfirmDto,
 } from '@repo/shared';
 
 import { apiFetch } from '../../lib/api-client.js';
@@ -82,4 +85,34 @@ export async function requestMagicLink(
     method: 'POST',
     body: input,
   });
+}
+
+export async function confirmEmailVerification(
+  input: VerifyEmailConfirmDto,
+): Promise<{ ok: true }> {
+  return apiFetch<{ ok: true }>('/auth/verify-email/confirm', {
+    method: 'POST',
+    body: input,
+  });
+}
+
+export async function consumeMagicLink(
+  input: MagicLinkConsumeDto,
+): Promise<{ ok: true }> {
+  return apiFetch<{ ok: true }>('/auth/magic-link/consume', {
+    method: 'POST',
+    body: input,
+  });
+}
+
+export async function acceptInvitation(
+  input: AcceptInvitationDto,
+): Promise<{ ok: true; userId: string; membershipId: string }> {
+  return apiFetch<{ ok: true; userId: string; membershipId: string }>(
+    '/auth/invitations/accept',
+    {
+      method: 'POST',
+      body: input,
+    },
+  );
 }
