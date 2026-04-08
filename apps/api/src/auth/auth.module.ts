@@ -1,8 +1,12 @@
 import { Module, type Provider } from '@nestjs/common';
 
+import { emailFlowProviders } from './use-case-providers/email-flow.providers.js';
 import { identityProviders } from './use-case-providers/identity.providers.js';
 
-const providers: Provider[] = [...identityProviders];
+const providers: Provider[] = [
+  ...identityProviders,
+  ...emailFlowProviders,
+];
 
 @Module({
   providers,
