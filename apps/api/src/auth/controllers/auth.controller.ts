@@ -35,6 +35,8 @@ import {
   VerifyEmailConfirmDto,
 } from '@repo/shared';
 
+import { Throttle } from '@nestjs/throttler';
+
 import { CookieService } from '../../common/cookie.service.js';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
 import { JwtAccessTokenSigner } from '../../infra/tokens/jwt-access-token-signer.js';
@@ -58,6 +60,7 @@ export class AuthController {
     private readonly cookies: CookieService,
   ) {}
 
+  @Throttle({ short: { limit: 3, ttl: 60_000 } })
   @Public()
   @HttpCode(201)
   @Post('register')
@@ -78,6 +81,7 @@ export class AuthController {
     return { userId: user.id, email: user.email };
   }
 
+  @Throttle({ short: { limit: 5, ttl: 60_000 } })
   @Public()
   @HttpCode(200)
   @Post('login')
@@ -170,6 +174,7 @@ export class AuthController {
     return { ok: true };
   }
 
+  @Throttle({ hour: { limit: 3, ttl: 60 * 60_000 } })
   @Public()
   @HttpCode(202)
   @Post('magic-link/request')
@@ -221,6 +226,7 @@ export class AuthController {
     return { ok: true };
   }
 
+  @Throttle({ hour: { limit: 3, ttl: 60 * 60_000 } })
   @Public()
   @HttpCode(202)
   @Post('forgot-password')
