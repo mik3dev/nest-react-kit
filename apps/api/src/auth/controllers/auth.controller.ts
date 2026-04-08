@@ -12,6 +12,7 @@ import type { Request, Response } from 'express';
 import { parse as parseCookies } from 'cookie';
 
 import {
+  AcceptInvitation,
   ConfirmEmailVerification,
   ConsumeMagicLink,
   ConsumePasswordReset,
@@ -24,6 +25,7 @@ import {
   RequestPasswordReset,
 } from '@repo/auth';
 import {
+  AcceptInvitationDto,
   ForgotPasswordDto,
   LoginDto,
   MagicLinkConsumeDto,
@@ -51,6 +53,7 @@ export class AuthController {
     private readonly consumeMagicLink: ConsumeMagicLink,
     private readonly requestPasswordReset: RequestPasswordReset,
     private readonly consumePasswordReset: ConsumePasswordReset,
+    private readonly acceptInvitation: AcceptInvitation,
     private readonly accessTokens: JwtAccessTokenSigner,
     private readonly cookies: CookieService,
   ) {}
@@ -241,6 +244,30 @@ export class AuthController {
       newPassword: body.newPassword,
     });
     return { ok: true };
+  }
+
+  @Public()
+  @HttpCode(200)
+  @Post('invitations/accept')
+  async invitationsAccept(
+    @Body(new ZodValidationPipe(AcceptInvitationDto))
+    body: AcceptInvitationDto,
+  ): Promise<{ ok: true; userId: string; membershipId: string }> {
+    const result = await this.acceptInvitation.execute(
+      body.mode === 'existing-user'
+        ? { tokenPlain: body.tokenPlain, mode: 'existing-user' }
+        : {
+            tokenPlain: body.tokenPlain,
+            mode: 'register',
+            name: body.name,
+            password: body.password,
+          },
+    );
+    return {
+      ok: true,
+      userId: result.userId,
+      membershipId: result.membership.id,
+    };
   }
 
   private readCookie(req: Request, name: string): string | null {

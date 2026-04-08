@@ -12,6 +12,7 @@ import type { MembershipRepository, SessionRepository } from '@repo/core';
 import { AuthController } from './controllers/auth.controller.js';
 import { MeController } from './controllers/me.controller.js';
 import { ApiKeysController } from './controllers/api-keys.controller.js';
+import { InvitationsController } from './controllers/invitations.controller.js';
 import { MembersController } from './controllers/members.controller.js';
 import { OrganizationsController } from './controllers/organizations.controller.js';
 import { DomainErrorFilter } from './filters/domain-error.filter.js';
@@ -72,6 +73,7 @@ const providers: Provider[] = [
     OrganizationsController,
     MembersController,
     ApiKeysController,
+    InvitationsController,
   ],
   providers: [...providers, CookieService],
   exports: [
