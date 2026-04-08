@@ -21,10 +21,22 @@ export class AnyAuthGuard implements CanActivate {
     } catch {
       // fall through to api key
     }
+
+    const request = context.switchToHttp().getRequest<{
+      headers?: { authorization?: string | string[] };
+    }>();
+    const hasBearer = Boolean(request.headers?.authorization);
+
     try {
       if (await this.apiKey.canActivate(context)) return true;
-    } catch {
-      // both failed
+    } catch (error) {
+      // When a bearer token was explicitly provided, propagate the specific
+      // error so that callers (e.g. revoked / expired key) receive the correct
+      // error code rather than a generic 401.
+      if (hasBearer) {
+        throw error;
+      }
+      // No bearer token — both methods failed for unrelated reasons.
     }
     throw new UnauthorizedException('Authentication required');
   }

@@ -86,13 +86,13 @@ describe('ApiKeyAuthGuard', () => {
     });
   });
 
-  it('maps ApiKeyRevokedError to UnauthorizedException', async () => {
+  it('re-throws ApiKeyRevokedError directly so DomainErrorFilter can map it', async () => {
     const guard = new ApiKeyAuthGuard(fakeReflector(), {
       execute: vi.fn().mockRejectedValue(new ApiKeyRevokedError()),
     });
     await expect(
       guard.canActivate(makeContext('Bearer nrk_live_bad')),
-    ).rejects.toBeInstanceOf(UnauthorizedException);
+    ).rejects.toBeInstanceOf(ApiKeyRevokedError);
   });
 
   it('re-throws unknown errors', async () => {
