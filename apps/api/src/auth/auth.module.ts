@@ -10,6 +10,7 @@ import {
 } from '../database/database.tokens.js';
 import type { MembershipRepository, SessionRepository } from '@repo/core';
 import { AuthController } from './controllers/auth.controller.js';
+import { MeController } from './controllers/me.controller.js';
 import { DomainErrorFilter } from './filters/domain-error.filter.js';
 import { AnyAuthGuard } from './guards/any-auth.guard.js';
 import { ApiKeyAuthGuard } from './guards/api-key-auth.guard.js';
@@ -56,12 +57,13 @@ const providers: Provider[] = [
   ...organizationProviders,
   ...apiKeyProviders,
   ...guardProviders,
+  { provide: APP_GUARD, useExisting: SessionAuthGuard },
   { provide: APP_GUARD, useExisting: ScopeGuard },
   { provide: APP_FILTER, useClass: DomainErrorFilter },
 ];
 
 @Module({
-  controllers: [AuthController],
+  controllers: [AuthController, MeController],
   providers: [...providers, CookieService],
   exports: [
     ...identityProviders,

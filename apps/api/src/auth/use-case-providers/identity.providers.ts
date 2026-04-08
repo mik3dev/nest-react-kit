@@ -1,6 +1,7 @@
 import type { Provider } from '@nestjs/common';
 import {
   ChangePassword,
+  GetMyProfile,
   LoginWithPassword,
   Logout,
   LogoutAllSessions,
@@ -124,6 +125,20 @@ export const identityProviders: Provider[] = [
       new ChangePassword(
         { users, sessions },
         { hasher },
+        {},
+      ),
+  },
+  {
+    provide: GetMyProfile,
+    inject: [USER_REPOSITORY, MEMBERSHIP_REPOSITORY, ORGANIZATION_REPOSITORY],
+    useFactory: (
+      users: UserRepository,
+      memberships: MembershipRepository,
+      organizations: OrganizationRepository,
+    ) =>
+      new GetMyProfile(
+        { users, memberships, organizations },
+        {},
         {},
       ),
   },

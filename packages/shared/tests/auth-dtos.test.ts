@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ChangePasswordDto,
   ForgotPasswordDto,
   LoginDto,
   MagicLinkConsumeDto,
   MagicLinkRequestDto,
   RegisterDto,
   ResetPasswordDto,
+  SwitchOrganizationDto,
+  UpdateProfileDto,
   VerifyEmailConfirmDto,
 } from '../src/index.js';
 
@@ -120,6 +123,57 @@ describe('auth DTOs', () => {
     it('rejects a short new password', () => {
       expect(() =>
         ResetPasswordDto.parse({ token: 'abc', newPassword: 'short' }),
+      ).toThrow();
+    });
+  });
+
+  describe('UpdateProfileDto', () => {
+    it('accepts a valid name', () => {
+      expect(UpdateProfileDto.parse({ name: 'Miguel A.' }).name).toBe(
+        'Miguel A.',
+      );
+    });
+
+    it('rejects empty name', () => {
+      expect(() => UpdateProfileDto.parse({ name: '' })).toThrow();
+    });
+  });
+
+  describe('ChangePasswordDto', () => {
+    it('accepts a valid payload', () => {
+      const parsed = ChangePasswordDto.parse({
+        currentPassword: 'old-pw-long',
+        newPassword: 'new-pw-long',
+      });
+      expect(parsed.newPassword).toBe('new-pw-long');
+    });
+
+    it('rejects a short new password', () => {
+      expect(() =>
+        ChangePasswordDto.parse({
+          currentPassword: 'old-pw-long',
+          newPassword: 'short',
+        }),
+      ).toThrow();
+    });
+
+    it('rejects missing current password', () => {
+      expect(() =>
+        ChangePasswordDto.parse({ newPassword: 'new-pw-long' }),
+      ).toThrow();
+    });
+  });
+
+  describe('SwitchOrganizationDto', () => {
+    it('accepts an organizationId', () => {
+      expect(
+        SwitchOrganizationDto.parse({ organizationId: 'org_1' }).organizationId,
+      ).toBe('org_1');
+    });
+
+    it('rejects empty organizationId', () => {
+      expect(() =>
+        SwitchOrganizationDto.parse({ organizationId: '' }),
       ).toThrow();
     });
   });
