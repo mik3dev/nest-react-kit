@@ -2,13 +2,14 @@ import {
   Body,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   HttpCode,
   Param,
   Patch,
   Post,
   Res,
-  UseGuards,
+  UnauthorizedException,
 } from '@nestjs/common';
 import type { Response } from 'express';
 
@@ -34,20 +35,21 @@ import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
 import { JwtAccessTokenSigner } from '../../infra/tokens/jwt-access-token-signer.js';
 import { CurrentPrincipal } from '../decorators/current-principal.decorator.js';
 import { RequireScope } from '../decorators/require-scope.decorator.js';
-import { SessionAuthGuard } from '../guards/session-auth.guard.js';
 
 function requireUserPrincipal(principal: Principal | undefined): Extract<
   Principal,
   { type: 'user' }
 > {
-  if (!principal || principal.type !== 'user') {
-    throw new Error('user principal required');
+  if (!principal) {
+    throw new UnauthorizedException('Authentication required');
+  }
+  if (principal.type !== 'user') {
+    throw new ForbiddenException('User session required for /me endpoints');
   }
   return principal;
 }
 
 @Controller('me')
-@UseGuards(SessionAuthGuard)
 export class MeController {
   constructor(
     private readonly getMyProfile: GetMyProfile,
