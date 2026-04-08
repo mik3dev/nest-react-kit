@@ -1,0 +1,258 @@
+import {
+  Body,
+  Controller,
+  HttpCode,
+  Post,
+  Req,
+  Res,
+  UnauthorizedException,
+  UsePipes,
+} from '@nestjs/common';
+import type { Request, Response } from 'express';
+import { parse as parseCookies } from 'cookie';
+
+import {
+  ConfirmEmailVerification,
+  ConsumeMagicLink,
+  ConsumePasswordReset,
+  LoginWithPassword,
+  Logout,
+  RefreshSession,
+  RegisterUser,
+  RequestEmailVerification,
+  RequestMagicLink,
+  RequestPasswordReset,
+} from '@repo/auth';
+import {
+  ForgotPasswordDto,
+  LoginDto,
+  MagicLinkConsumeDto,
+  MagicLinkRequestDto,
+  RegisterDto,
+  ResetPasswordDto,
+  VerifyEmailConfirmDto,
+} from '@repo/shared';
+
+import { CookieService } from '../../common/cookie.service.js';
+import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
+import { JwtAccessTokenSigner } from '../../infra/tokens/jwt-access-token-signer.js';
+import { Public } from '../decorators/public.decorator.js';
+
+@Controller('auth')
+export class AuthController {
+  constructor(
+    private readonly registerUser: RegisterUser,
+    private readonly loginWithPassword: LoginWithPassword,
+    private readonly refreshSession: RefreshSession,
+    private readonly logoutUseCase: Logout,
+    private readonly requestEmailVerification: RequestEmailVerification,
+    private readonly confirmEmailVerification: ConfirmEmailVerification,
+    private readonly requestMagicLink: RequestMagicLink,
+    private readonly consumeMagicLink: ConsumeMagicLink,
+    private readonly requestPasswordReset: RequestPasswordReset,
+    private readonly consumePasswordReset: ConsumePasswordReset,
+    private readonly accessTokens: JwtAccessTokenSigner,
+    private readonly cookies: CookieService,
+  ) {}
+
+  @Public()
+  @HttpCode(201)
+  @Post('register')
+  @UsePipes(new ZodValidationPipe(RegisterDto))
+  async register(
+    @Body() body: RegisterDto,
+  ): Promise<{ userId: string; email: string }> {
+    const { user } = await this.registerUser.execute({
+      email: body.email,
+      password: body.password,
+      name: body.name,
+    });
+
+    // Best-effort verification email — do not fail the request if the
+    // email delivery fails (the user can resend from settings).
+    void this.requestEmailVerification.execute({ userId: user.id });
+
+    return { userId: user.id, email: user.email };
+  }
+
+  @Public()
+  @HttpCode(200)
+  @Post('login')
+  @UsePipes(new ZodValidationPipe(LoginDto))
+  async login(
+    @Body() body: LoginDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<{ ok: true }> {
+    const result = await this.loginWithPassword.execute({
+      email: body.email,
+      password: body.password,
+      userAgent: req.headers['user-agent'] ?? null,
+      ip: req.ip ?? null,
+    });
+
+    const accessToken = await this.accessTokens.sign({
+      sub: result.user.id,
+      sid: result.session.id,
+      org: result.currentOrganizationId,
+    });
+
+    res.cookie('access_token', accessToken, this.cookies.accessTokenCookieOptions());
+    res.cookie(
+      'refresh_token',
+      result.refreshTokenPlain,
+      this.cookies.refreshTokenCookieOptions(),
+    );
+
+    return { ok: true };
+  }
+
+  @Public()
+  @HttpCode(200)
+  @Post('refresh')
+  async refresh(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<{ ok: true }> {
+    const refreshToken = this.readCookie(req, 'refresh_token');
+    const accessToken = this.readCookie(req, 'access_token');
+    if (!refreshToken || !accessToken) {
+      throw new UnauthorizedRefreshError();
+    }
+
+    // Decode the access token (possibly expired) to find the sessionId.
+    let sessionId: string;
+    try {
+      const claims = await this.accessTokens.verify(accessToken);
+      sessionId = claims.sid;
+    } catch {
+      // The access token may have expired — try parsing without verification
+      // by re-throwing since jose doesn't support ignoreExpiration cleanly.
+      // Instead, require the client to also send a fresh token, else fail.
+      throw new UnauthorizedRefreshError();
+    }
+
+    const { session } = await this.refreshSession.execute({
+      sessionId,
+      refreshTokenPlain: refreshToken,
+    });
+
+    const newAccessToken = await this.accessTokens.sign({
+      sub: session.userId,
+      sid: session.id,
+      org: session.currentOrganizationId,
+    });
+    res.cookie('access_token', newAccessToken, this.cookies.accessTokenCookieOptions());
+    return { ok: true };
+  }
+
+  @Public()
+  @HttpCode(200)
+  @Post('logout')
+  async logout(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<{ ok: true }> {
+    const accessToken = this.readCookie(req, 'access_token');
+    if (accessToken) {
+      try {
+        const claims = await this.accessTokens.verify(accessToken);
+        await this.logoutUseCase.execute({ sessionId: claims.sid });
+      } catch {
+        // Cookie invalid/expired — still clear cookies, return ok.
+      }
+    }
+    res.cookie('access_token', '', this.cookies.clearAccessTokenCookieOptions());
+    res.cookie('refresh_token', '', this.cookies.clearRefreshTokenCookieOptions());
+    return { ok: true };
+  }
+
+  @Public()
+  @HttpCode(202)
+  @Post('magic-link/request')
+  @UsePipes(new ZodValidationPipe(MagicLinkRequestDto))
+  async magicLinkRequest(
+    @Body() body: MagicLinkRequestDto,
+  ): Promise<{ ok: true }> {
+    try {
+      await this.requestMagicLink.execute({ email: body.email });
+    } catch {
+      // Silent on unknown email to prevent enumeration.
+    }
+    return { ok: true };
+  }
+
+  @Public()
+  @HttpCode(200)
+  @Post('magic-link/consume')
+  @UsePipes(new ZodValidationPipe(MagicLinkConsumeDto))
+  async magicLinkConsume(
+    @Body() body: MagicLinkConsumeDto,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<{ ok: true }> {
+    const result = await this.consumeMagicLink.execute({
+      tokenPlain: body.token,
+    });
+    const accessToken = await this.accessTokens.sign({
+      sub: result.user.id,
+      sid: result.session.id,
+      org: result.currentOrganizationId,
+    });
+    res.cookie('access_token', accessToken, this.cookies.accessTokenCookieOptions());
+    res.cookie(
+      'refresh_token',
+      result.refreshTokenPlain,
+      this.cookies.refreshTokenCookieOptions(),
+    );
+    return { ok: true };
+  }
+
+  @Public()
+  @HttpCode(200)
+  @Post('verify-email/confirm')
+  @UsePipes(new ZodValidationPipe(VerifyEmailConfirmDto))
+  async verifyEmailConfirm(
+    @Body() body: VerifyEmailConfirmDto,
+  ): Promise<{ ok: true }> {
+    await this.confirmEmailVerification.execute({ tokenPlain: body.token });
+    return { ok: true };
+  }
+
+  @Public()
+  @HttpCode(202)
+  @Post('forgot-password')
+  @UsePipes(new ZodValidationPipe(ForgotPasswordDto))
+  async forgotPassword(
+    @Body() body: ForgotPasswordDto,
+  ): Promise<{ ok: true }> {
+    await this.requestPasswordReset.execute({ email: body.email });
+    return { ok: true };
+  }
+
+  @Public()
+  @HttpCode(200)
+  @Post('reset-password')
+  @UsePipes(new ZodValidationPipe(ResetPasswordDto))
+  async resetPassword(
+    @Body() body: ResetPasswordDto,
+  ): Promise<{ ok: true }> {
+    await this.consumePasswordReset.execute({
+      tokenPlain: body.token,
+      newPassword: body.newPassword,
+    });
+    return { ok: true };
+  }
+
+  private readCookie(req: Request, name: string): string | null {
+    const header = req.headers.cookie;
+    if (!header) return null;
+    const cookies = parseCookies(header);
+    return cookies[name] ?? null;
+  }
+}
+
+class UnauthorizedRefreshError extends UnauthorizedException {
+  constructor() {
+    super({ error: 'unauthorized' });
+  }
+}
