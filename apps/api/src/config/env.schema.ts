@@ -47,6 +47,7 @@ const baseSchema = z.object({
   SMTP_SECURE: booleanFromString.optional(),
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
+  EMAIL_FILE_DIR: z.string().optional(),
 });
 
 export const envSchema = baseSchema.superRefine((env, ctx) => {

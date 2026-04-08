@@ -110,4 +110,14 @@ describe('parseEnv', () => {
       parseEnv({ ...BASE, API_URL: 'not-a-url' }),
     ).toThrow(/API_URL/);
   });
+
+  it('accepts EMAIL_FILE_DIR for file driver', () => {
+    const env = parseEnv({
+      ...BASE,
+      EMAIL_DRIVER: 'file',
+      EMAIL_FILE_DIR: '/tmp/nrk-e2e-emails',
+    });
+    expect(env.EMAIL_DRIVER).toBe('file');
+    expect(env.EMAIL_FILE_DIR).toBe('/tmp/nrk-e2e-emails');
+  });
 });

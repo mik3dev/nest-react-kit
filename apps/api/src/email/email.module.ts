@@ -28,7 +28,8 @@ const provider: Provider = {
       return new SmtpEmailSender(transporter, env.get('EMAIL_FROM'));
     }
     if (driver === 'file') {
-      const dir = resolve(process.cwd(), 'tmp/emails');
+      const override = env.get('EMAIL_FILE_DIR');
+      const dir = override ?? resolve(process.cwd(), 'tmp/emails');
       return new FileEmailSender(dir);
     }
     return new ConsoleEmailSender();
