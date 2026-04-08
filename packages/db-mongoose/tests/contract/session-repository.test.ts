@@ -1,0 +1,18 @@
+import { describeSessionRepositoryContract } from '@repo/core/testing';
+
+import { buildMongooseTestEnv } from '../helpers/build-mongoose-test-env.js';
+import { MongooseSessionRepository } from '../../src/repositories/mongoose-session-repository.js';
+import { MongooseUserRepository } from '../../src/repositories/mongoose-user-repository.js';
+
+describeSessionRepositoryContract(
+  'Mongoose + in-memory replica set',
+  async () => {
+    const env = await buildMongooseTestEnv();
+    return {
+      users: new MongooseUserRepository(env.connection),
+      sessions: new MongooseSessionRepository(env.connection),
+      reset: env.reset,
+      teardown: env.teardown,
+    };
+  },
+);
