@@ -11,6 +11,7 @@ import {
 import type { MembershipRepository, SessionRepository } from '@repo/core';
 import { AuthController } from './controllers/auth.controller.js';
 import { MeController } from './controllers/me.controller.js';
+import { MembersController } from './controllers/members.controller.js';
 import { OrganizationsController } from './controllers/organizations.controller.js';
 import { DomainErrorFilter } from './filters/domain-error.filter.js';
 import { AnyAuthGuard } from './guards/any-auth.guard.js';
@@ -64,7 +65,7 @@ const providers: Provider[] = [
 ];
 
 @Module({
-  controllers: [AuthController, MeController, OrganizationsController],
+  controllers: [AuthController, MeController, OrganizationsController, MembersController],
   providers: [...providers, CookieService],
   exports: [
     ...identityProviders,
