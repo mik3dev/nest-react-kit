@@ -45,4 +45,18 @@ export class CookieService {
   clearRefreshTokenCookieOptions(): CookieOptions {
     return { ...this.refreshTokenCookieOptions(), maxAge: 0 };
   }
+
+  csrfTokenCookieOptions(): CookieOptions {
+    return {
+      httpOnly: false,
+      secure: this.isProd,
+      sameSite: 'lax',
+      path: '/',
+      maxAge: this.env.get('SESSION_REFRESH_TTL_DAYS') * 86_400 * 1000,
+    };
+  }
+
+  clearCsrfTokenCookieOptions(): CookieOptions {
+    return { ...this.csrfTokenCookieOptions(), maxAge: 0 };
+  }
 }

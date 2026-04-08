@@ -46,3 +46,21 @@ describe('CookieService', () => {
     expect(clearRefresh.path).toBe('/auth');
   });
 });
+
+describe('CookieService csrfTokenCookieOptions', () => {
+  it('builds csrf cookie options with httpOnly=false', () => {
+    const svc = makeService();
+    const options = svc.csrfTokenCookieOptions();
+    expect(options.httpOnly).toBe(false);
+    expect(options.sameSite).toBe('lax');
+    expect(options.path).toBe('/');
+    expect(options.maxAge).toBeGreaterThan(0);
+  });
+
+  it('builds clear-csrf cookie options with maxAge=0', () => {
+    const svc = makeService();
+    const options = svc.clearCsrfTokenCookieOptions();
+    expect(options.maxAge).toBe(0);
+    expect(options.httpOnly).toBe(false);
+  });
+});

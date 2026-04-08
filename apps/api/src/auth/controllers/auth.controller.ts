@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   HttpCode,
+  Inject,
   Post,
   Req,
   Res,
@@ -10,6 +11,7 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { parse as parseCookies } from 'cookie';
+import type { TokenGenerator } from '@repo/core';
 
 import {
   AcceptInvitation,
@@ -40,6 +42,7 @@ import { Throttle } from '@nestjs/throttler';
 import { CookieService } from '../../common/cookie.service.js';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
 import { JwtAccessTokenSigner } from '../../infra/tokens/jwt-access-token-signer.js';
+import { TOKEN_GENERATOR } from '../../infra/infra.tokens.js';
 import { Public } from '../decorators/public.decorator.js';
 
 @Controller('auth')
@@ -58,6 +61,7 @@ export class AuthController {
     private readonly acceptInvitation: AcceptInvitation,
     private readonly accessTokens: JwtAccessTokenSigner,
     private readonly cookies: CookieService,
+    @Inject(TOKEN_GENERATOR) private readonly tokens: TokenGenerator,
   ) {}
 
   @Throttle({ short: { limit: 3, ttl: 60_000 } })
@@ -98,18 +102,12 @@ export class AuthController {
       ip: req.ip ?? null,
     });
 
-    const accessToken = await this.accessTokens.sign({
-      sub: result.user.id,
-      sid: result.session.id,
-      org: result.currentOrganizationId,
+    await this.writeSessionCookies(res, {
+      userId: result.user.id,
+      sessionId: result.session.id,
+      organizationId: result.currentOrganizationId,
+      refreshTokenPlain: result.refreshTokenPlain,
     });
-
-    res.cookie('access_token', accessToken, this.cookies.accessTokenCookieOptions());
-    res.cookie(
-      'refresh_token',
-      result.refreshTokenPlain,
-      this.cookies.refreshTokenCookieOptions(),
-    );
 
     return { ok: true };
   }
@@ -144,12 +142,12 @@ export class AuthController {
       refreshTokenPlain: refreshToken,
     });
 
-    const newAccessToken = await this.accessTokens.sign({
-      sub: session.userId,
-      sid: session.id,
-      org: session.currentOrganizationId,
+    await this.writeSessionCookies(res, {
+      userId: session.userId,
+      sessionId: session.id,
+      organizationId: session.currentOrganizationId,
+      // No refresh rotation here — refresh stays the same.
     });
-    res.cookie('access_token', newAccessToken, this.cookies.accessTokenCookieOptions());
     return { ok: true };
   }
 
@@ -171,6 +169,7 @@ export class AuthController {
     }
     res.cookie('access_token', '', this.cookies.clearAccessTokenCookieOptions());
     res.cookie('refresh_token', '', this.cookies.clearRefreshTokenCookieOptions());
+    res.cookie('csrf_token', '', this.cookies.clearCsrfTokenCookieOptions());
     return { ok: true };
   }
 
@@ -201,17 +200,12 @@ export class AuthController {
     const result = await this.consumeMagicLink.execute({
       tokenPlain: body.token,
     });
-    const accessToken = await this.accessTokens.sign({
-      sub: result.user.id,
-      sid: result.session.id,
-      org: result.currentOrganizationId,
+    await this.writeSessionCookies(res, {
+      userId: result.user.id,
+      sessionId: result.session.id,
+      organizationId: result.currentOrganizationId,
+      refreshTokenPlain: result.refreshTokenPlain,
     });
-    res.cookie('access_token', accessToken, this.cookies.accessTokenCookieOptions());
-    res.cookie(
-      'refresh_token',
-      result.refreshTokenPlain,
-      this.cookies.refreshTokenCookieOptions(),
-    );
     return { ok: true };
   }
 
@@ -274,6 +268,32 @@ export class AuthController {
       userId: result.userId,
       membershipId: result.membership.id,
     };
+  }
+
+  private async writeSessionCookies(
+    res: Response,
+    args: {
+      userId: string;
+      sessionId: string;
+      organizationId: string;
+      refreshTokenPlain?: string;
+    },
+  ): Promise<void> {
+    const accessToken = await this.accessTokens.sign({
+      sub: args.userId,
+      sid: args.sessionId,
+      org: args.organizationId,
+    });
+    res.cookie('access_token', accessToken, this.cookies.accessTokenCookieOptions());
+    if (args.refreshTokenPlain) {
+      res.cookie(
+        'refresh_token',
+        args.refreshTokenPlain,
+        this.cookies.refreshTokenCookieOptions(),
+      );
+    }
+    const csrfToken = this.tokens.generate(32).plain;
+    res.cookie('csrf_token', csrfToken, this.cookies.csrfTokenCookieOptions());
   }
 
   private readCookie(req: Request, name: string): string | null {

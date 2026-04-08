@@ -5,6 +5,7 @@ import {
   ForbiddenException,
   Get,
   HttpCode,
+  Inject,
   Param,
   Patch,
   Post,
@@ -12,6 +13,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import type { Response } from 'express';
+import type { TokenGenerator } from '@repo/core';
 
 import {
   ChangePassword,
@@ -33,6 +35,7 @@ import {
 import { CookieService } from '../../common/cookie.service.js';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
 import { JwtAccessTokenSigner } from '../../infra/tokens/jwt-access-token-signer.js';
+import { TOKEN_GENERATOR } from '../../infra/infra.tokens.js';
 import { CurrentPrincipal } from '../decorators/current-principal.decorator.js';
 import { RequireScope } from '../decorators/require-scope.decorator.js';
 
@@ -62,6 +65,7 @@ export class MeController {
     private readonly requestEmailVerification: RequestEmailVerification,
     private readonly accessTokens: JwtAccessTokenSigner,
     private readonly cookies: CookieService,
+    @Inject(TOKEN_GENERATOR) private readonly tokens: TokenGenerator,
   ) {}
 
   @Get()
@@ -130,6 +134,7 @@ export class MeController {
     // ChangePassword invalidates all sessions — clear cookies too.
     res.cookie('access_token', '', this.cookies.clearAccessTokenCookieOptions());
     res.cookie('refresh_token', '', this.cookies.clearRefreshTokenCookieOptions());
+    res.cookie('csrf_token', '', this.cookies.clearCsrfTokenCookieOptions());
     return { ok: true };
   }
 
@@ -168,6 +173,7 @@ export class MeController {
     if (id === user.sessionId) {
       res.cookie('access_token', '', this.cookies.clearAccessTokenCookieOptions());
       res.cookie('refresh_token', '', this.cookies.clearRefreshTokenCookieOptions());
+      res.cookie('csrf_token', '', this.cookies.clearCsrfTokenCookieOptions());
     }
     return { ok: true };
   }
@@ -183,6 +189,7 @@ export class MeController {
     await this.logoutAll.execute({ userId: user.userId });
     res.cookie('access_token', '', this.cookies.clearAccessTokenCookieOptions());
     res.cookie('refresh_token', '', this.cookies.clearRefreshTokenCookieOptions());
+    res.cookie('csrf_token', '', this.cookies.clearCsrfTokenCookieOptions());
     return { ok: true };
   }
 
@@ -211,6 +218,8 @@ export class MeController {
       accessToken,
       this.cookies.accessTokenCookieOptions(),
     );
+    const csrfToken = this.tokens.generate(32).plain;
+    res.cookie('csrf_token', csrfToken, this.cookies.csrfTokenCookieOptions());
     return { ok: true, currentOrganizationId: body.organizationId };
   }
 
