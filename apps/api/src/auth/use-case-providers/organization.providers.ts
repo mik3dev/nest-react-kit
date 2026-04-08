@@ -2,6 +2,7 @@ import type { Provider } from '@nestjs/common';
 import {
   AcceptInvitation,
   CreateOrganization,
+  GetOrganization,
   InviteToOrganization,
   ListOrganizationMembers,
   RemoveMember,
@@ -130,6 +131,14 @@ export const organizationProviders: Provider[] = [
         { hasher, tokens, clock },
         {},
       ),
+  },
+  {
+    provide: GetOrganization,
+    inject: [ORGANIZATION_REPOSITORY, MEMBERSHIP_REPOSITORY],
+    useFactory: (
+      organizations: OrganizationRepository,
+      memberships: MembershipRepository,
+    ) => new GetOrganization({ organizations, memberships }, {}, {}),
   },
   {
     provide: UpdateMemberRole,
