@@ -1,6 +1,6 @@
 import { buildPrismaTestEnv } from '../helpers/build-prisma-test-env.js';
 import { PrismaOrganizationRepository } from '../../src/repositories/prisma-organization-repository.js';
-import { describeOrganizationRepositoryContract } from './organization-repository.contract.js';
+import { describeOrganizationRepositoryContract } from '@repo/core/testing';
 
 describeOrganizationRepositoryContract('Prisma + SQLite', async () => {
   const env = await buildPrismaTestEnv();
