@@ -9,6 +9,8 @@ import {
 interface AuthCookies {
   accessToken: string;
   refreshToken: string;
+  csrfToken: string;
+  rawCookie: string;
   raw: string[];
 }
 
@@ -17,7 +19,13 @@ function extractCookies(setCookie: string[]): AuthCookies {
     setCookie.find((c) => c.startsWith('access_token='))?.split(';')[0] ?? '';
   const refreshToken =
     setCookie.find((c) => c.startsWith('refresh_token='))?.split(';')[0] ?? '';
-  return { accessToken, refreshToken, raw: setCookie };
+  const csrfCookie =
+    setCookie.find((c) => c.startsWith('csrf_token='))?.split(';')[0] ?? '';
+  const csrfToken = csrfCookie.replace(/^csrf_token=/, '');
+  const rawCookie = [accessToken, refreshToken, csrfCookie]
+    .filter(Boolean)
+    .join('; ');
+  return { accessToken, refreshToken, csrfToken, rawCookie, raw: setCookie };
 }
 
 async function loginMiguel(env: ApiTestEnv): Promise<AuthCookies> {
@@ -58,7 +66,7 @@ describe('MeController', () => {
     it('returns the authenticated user + memberships + organizations', async () => {
       const response = await request(env.app.getHttpServer())
         .get('/me')
-        .set('Cookie', [cookies.accessToken]);
+        .set('Cookie', [cookies.rawCookie]);
 
       expect(response.status).toBe(200);
       expect(response.body.user.email).toBe('miguel@example.com');
@@ -86,7 +94,8 @@ describe('MeController', () => {
     it('updates the user name', async () => {
       const response = await request(env.app.getHttpServer())
         .patch('/me')
-        .set('Cookie', [cookies.accessToken])
+        .set('Cookie', [cookies.rawCookie])
+        .set('x-csrf-token', cookies.csrfToken)
         .send({ name: 'Miguel A.' });
       expect(response.status).toBe(200);
       expect(response.body.user.name).toBe('Miguel A.');
@@ -95,7 +104,8 @@ describe('MeController', () => {
     it('rejects empty name with 400 validation_failed', async () => {
       const response = await request(env.app.getHttpServer())
         .patch('/me')
-        .set('Cookie', [cookies.accessToken])
+        .set('Cookie', [cookies.rawCookie])
+        .set('x-csrf-token', cookies.csrfToken)
         .send({ name: '' });
       expect(response.status).toBe(400);
       expect(response.body.error).toBe('validation_failed');
@@ -106,7 +116,7 @@ describe('MeController', () => {
     it('lists the current session with current=true', async () => {
       const response = await request(env.app.getHttpServer())
         .get('/me/sessions')
-        .set('Cookie', [cookies.accessToken]);
+        .set('Cookie', [cookies.rawCookie]);
       expect(response.status).toBe(200);
       expect(Array.isArray(response.body.sessions)).toBe(true);
       expect(response.body.sessions.length).toBeGreaterThanOrEqual(1);
@@ -118,7 +128,8 @@ describe('MeController', () => {
     it('returns 202 accepted', async () => {
       const response = await request(env.app.getHttpServer())
         .post('/me/verify-email/request')
-        .set('Cookie', [cookies.accessToken])
+        .set('Cookie', [cookies.rawCookie])
+        .set('x-csrf-token', cookies.csrfToken)
         .send({});
       expect(response.status).toBe(202);
       expect(response.body).toEqual({ ok: true });
@@ -151,7 +162,8 @@ describe('MeController', () => {
 
       const logoutResponse = await request(env.app.getHttpServer())
         .post('/me/logout-all')
-        .set('Cookie', [cookies2.accessToken])
+        .set('Cookie', [cookies2.rawCookie])
+        .set('x-csrf-token', cookies2.csrfToken)
         .send({});
       expect(logoutResponse.status).toBe(200);
 
@@ -187,7 +199,8 @@ describe('MeController', () => {
 
       const response = await request(env.app.getHttpServer())
         .post('/me/password')
-        .set('Cookie', [pwCookies.accessToken])
+        .set('Cookie', [pwCookies.rawCookie])
+        .set('x-csrf-token', pwCookies.csrfToken)
         .send({ currentPassword: 'wrong', newPassword: 'brand-new-pw' });
       expect(response.status).toBe(401);
       expect(response.body.error).toBe('invalid_credentials');
@@ -215,7 +228,8 @@ describe('MeController', () => {
 
       const response = await request(env.app.getHttpServer())
         .post('/me/password')
-        .set('Cookie', [pw2Cookies.accessToken])
+        .set('Cookie', [pw2Cookies.rawCookie])
+        .set('x-csrf-token', pw2Cookies.csrfToken)
         .send({
           currentPassword: 'original-pw',
           newPassword: 'brand-new-pw-long',

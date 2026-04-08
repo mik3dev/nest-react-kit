@@ -1,11 +1,30 @@
 import 'reflect-metadata';
+import helmet from 'helmet';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 
 import { AppModule } from './app.module.js';
+import { EnvService } from './config/env.service.js';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
-  const port = Number(process.env.API_PORT ?? 3000);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+
+  app.use(helmet());
+
+  const env = app.get(EnvService);
+  const origins = env.get('CORS_ORIGINS');
+  app.enableCors({
+    origin: origins,
+    credentials: true,
+    methods: ['GET', 'HEAD', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['content-type', 'x-csrf-token'],
+  });
+
+  // Express behind a proxy (dev/prod) — trust the first hop so `req.ip`
+  // reflects the real client IP used by the throttler and ip-allowlist.
+  app.set('trust proxy', 1);
+
+  const port = env.get('API_PORT');
   await app.listen(port);
   // eslint-disable-next-line no-console
   console.log(`[api] listening on http://localhost:${port}`);

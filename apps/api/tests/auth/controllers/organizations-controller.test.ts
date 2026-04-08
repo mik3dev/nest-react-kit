@@ -8,10 +8,22 @@ import {
 
 interface Cookies {
   accessToken: string;
+  csrfToken: string;
+  rawCookie: string;
 }
 
-function extractAccessCookie(setCookie: string[]): string {
-  return setCookie.find((c) => c.startsWith('access_token='))?.split(';')[0] ?? '';
+function extractCookies(setCookie: string[]): Cookies {
+  const accessToken =
+    setCookie.find((c) => c.startsWith('access_token='))?.split(';')[0] ?? '';
+  const refreshToken =
+    setCookie.find((c) => c.startsWith('refresh_token='))?.split(';')[0] ?? '';
+  const csrfCookie =
+    setCookie.find((c) => c.startsWith('csrf_token='))?.split(';')[0] ?? '';
+  const csrfToken = csrfCookie.replace(/^csrf_token=/, '');
+  const rawCookie = [accessToken, refreshToken, csrfCookie]
+    .filter(Boolean)
+    .join('; ');
+  return { accessToken, csrfToken, rawCookie };
 }
 
 async function registerAndLogin(
@@ -27,9 +39,7 @@ async function registerAndLogin(
     .post('/auth/login')
     .send({ email, password: 'correct-horse' })
     .expect(200);
-  return {
-    accessToken: extractAccessCookie(login.headers['set-cookie'] as string[]),
-  };
+  return extractCookies(login.headers['set-cookie'] as string[]);
 }
 
 describe('Organization controllers — full flow', () => {
@@ -45,7 +55,8 @@ describe('Organization controllers — full flow', () => {
 
     const create = await request(env.app.getHttpServer())
       .post('/organizations')
-      .set('Cookie', [owner.accessToken])
+      .set('Cookie', [owner.rawCookie])
+      .set('x-csrf-token', owner.csrfToken)
       .send({ name: 'Acme' })
       .expect(201);
     orgId = create.body.organization.id;
@@ -66,7 +77,8 @@ describe('Organization controllers — full flow', () => {
     it('rejects empty name (400 validation_failed)', async () => {
       const response = await request(env.app.getHttpServer())
         .post('/organizations')
-        .set('Cookie', [owner.accessToken])
+        .set('Cookie', [owner.rawCookie])
+        .set('x-csrf-token', owner.csrfToken)
         .send({ name: '' });
       expect(response.status).toBe(400);
       expect(response.body.error).toBe('validation_failed');
@@ -77,7 +89,7 @@ describe('Organization controllers — full flow', () => {
     it('returns the organization for a member', async () => {
       const response = await request(env.app.getHttpServer())
         .get(`/organizations/${orgId}`)
-        .set('Cookie', [owner.accessToken]);
+        .set('Cookie', [owner.rawCookie]);
       expect(response.status).toBe(200);
       expect(response.body.organization.slug).toBe('acme');
       expect(response.body.membership.role).toBe('owner');
@@ -86,7 +98,7 @@ describe('Organization controllers — full flow', () => {
     it('returns 403 not_a_member for non-members', async () => {
       const response = await request(env.app.getHttpServer())
         .get(`/organizations/${orgId}`)
-        .set('Cookie', [other.accessToken]);
+        .set('Cookie', [other.rawCookie]);
       expect(response.status).toBe(403);
       expect(response.body.error).toBe('not_a_member');
     });
@@ -96,7 +108,8 @@ describe('Organization controllers — full flow', () => {
     it('issues an API key and returns the plain secret once', async () => {
       const response = await request(env.app.getHttpServer())
         .post(`/organizations/${orgId}/api-keys`)
-        .set('Cookie', [owner.accessToken])
+        .set('Cookie', [owner.rawCookie])
+        .set('x-csrf-token', owner.csrfToken)
         .send({
           name: 'Backend',
           scopes: ['orders:read'],
@@ -112,7 +125,7 @@ describe('Organization controllers — full flow', () => {
     it('lists the created keys', async () => {
       const response = await request(env.app.getHttpServer())
         .get(`/organizations/${orgId}/api-keys`)
-        .set('Cookie', [owner.accessToken]);
+        .set('Cookie', [owner.rawCookie]);
       expect(response.status).toBe(200);
       expect(Array.isArray(response.body.apiKeys)).toBe(true);
       expect(response.body.apiKeys.length).toBeGreaterThanOrEqual(1);
@@ -123,7 +136,8 @@ describe('Organization controllers — full flow', () => {
     it('creates an invitation (202)', async () => {
       const response = await request(env.app.getHttpServer())
         .post(`/organizations/${orgId}/invitations`)
-        .set('Cookie', [owner.accessToken])
+        .set('Cookie', [owner.rawCookie])
+        .set('x-csrf-token', owner.csrfToken)
         .send({ email: 'other@example.com', role: 'admin' });
       expect(response.status).toBe(202);
       expect(response.body).toEqual({ ok: true });
@@ -132,7 +146,8 @@ describe('Organization controllers — full flow', () => {
     it('rejects non-owner/admin actors (not_a_member)', async () => {
       const response = await request(env.app.getHttpServer())
         .post(`/organizations/${orgId}/invitations`)
-        .set('Cookie', [other.accessToken])
+        .set('Cookie', [other.rawCookie])
+        .set('x-csrf-token', other.csrfToken)
         .send({ email: 'someone@example.com', role: 'member' });
       // Other user is not a member of orgId → use case throws NotAMemberError → 403
       expect(response.status).toBe(403);
@@ -144,7 +159,7 @@ describe('Organization controllers — full flow', () => {
     it('lists the members for the owner', async () => {
       const response = await request(env.app.getHttpServer())
         .get(`/organizations/${orgId}/members`)
-        .set('Cookie', [owner.accessToken]);
+        .set('Cookie', [owner.rawCookie]);
       expect(response.status).toBe(200);
       expect(Array.isArray(response.body.memberships)).toBe(true);
       expect(response.body.memberships.length).toBeGreaterThanOrEqual(1);
@@ -155,13 +170,15 @@ describe('Organization controllers — full flow', () => {
     it('revokes an api key', async () => {
       const create = await request(env.app.getHttpServer())
         .post(`/organizations/${orgId}/api-keys`)
-        .set('Cookie', [owner.accessToken])
+        .set('Cookie', [owner.rawCookie])
+        .set('x-csrf-token', owner.csrfToken)
         .send({ name: 'Temp', scopes: [] });
       const keyId = create.body.apiKey.id;
 
       const response = await request(env.app.getHttpServer())
         .delete(`/organizations/${orgId}/api-keys/${keyId}`)
-        .set('Cookie', [owner.accessToken]);
+        .set('Cookie', [owner.rawCookie])
+        .set('x-csrf-token', owner.csrfToken);
       expect(response.status).toBe(200);
       expect(response.body).toEqual({ ok: true });
     });
