@@ -2,11 +2,11 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Modernize `apps/api` from CommonJS+`nest build` to ESM+`tsx` so it can import the workspace packages (`@repo/core`, `@repo/auth`, `@repo/db-prisma`, `@repo/db-mongoose`, `@repo/emails`) which all use the "just-in-time packages" pattern. Add a typed environment module with zod validation, and wire a conditional DB driver module that loads either `@repo/db-prisma` or `@repo/db-mongoose` based on the `DB_DRIVER` env var — exposing all six repository + `UnitOfWork` interfaces via a single set of DI tokens.
+**Goal:** Modernize `apps/api` from CommonJS+`nest build` to ESM+`@swc-node/register` so it can import the workspace packages (`@repo/core`, `@repo/auth`, `@repo/db-prisma`, `@repo/db-mongoose`, `@repo/emails`) which all use the "just-in-time packages" pattern. Add a typed environment module with zod validation, and wire a conditional DB driver module that loads either `@repo/db-prisma` or `@repo/db-mongoose` based on the `DB_DRIVER` env var — exposing all six repository + `UnitOfWork` interfaces via a single set of DI tokens.
 
-**Architecture:** `apps/api` uses ESM natively via `"type": "module"` + `tsx` runtime (canonical pattern for pnpm/Turborepo monorepos with non-published packages). `build` becomes `tsc --noEmit` (type-check only), consistent with the other packages. Env validation runs at startup via zod — the process terminates with a clear error if any required variable is missing or invalid. A new `DatabaseModule` uses `registerAsync` to pick between two internal modules (`PrismaInfraModule` / `MongooseInfraModule`) at boot time; both export the same DI tokens (`USER_REPOSITORY`, `ORGANIZATION_REPOSITORY`, etc.) so the rest of the backend is blind to the active driver.
+**Architecture:** `apps/api` uses ESM natively via `"type": "module"` + the SWC ESM loader (`@swc-node/register`). SWC is mandatory (not `tsx`) because esbuild does not emit `emitDecoratorMetadata` and NestJS's DI system depends on that metadata to resolve constructor parameters. SWC supports legacy decorators + `decoratorMetadata`, so all NestJS injections work with the natural `constructor(private readonly env: EnvService)` syntax — no manual `@Inject(Token)` decorators needed. `build` becomes `tsc --noEmit` (type-check only), consistent with the other packages. Env validation runs at startup via zod — the process terminates with a clear error if any required variable is missing or invalid. A new `DatabaseModule` picks between two internal modules (`PrismaInfraModule` / `MongooseInfraModule`) at boot time; both export the same DI tokens (`USER_REPOSITORY`, `ORGANIZATION_REPOSITORY`, etc.) so the rest of the backend is blind to the active driver.
 
-**Tech Stack:** TypeScript 5.6, NestJS 10, tsx, zod, reflect-metadata, `@repo/core`, `@repo/db-prisma`, `@repo/db-mongoose`, `@repo/auth`.
+**Tech Stack:** TypeScript 5.6, NestJS 10, `@swc-node/register`, `@swc/core`, zod, reflect-metadata, `@repo/core`, `@repo/db-prisma`, `@repo/db-mongoose`, `@repo/auth`.
 
 **Reference spec:** `docs/superpowers/specs/2026-04-07-auth-and-user-management-design.md` (§6, §10)
 
@@ -20,9 +20,10 @@
 
 ```
 apps/api/
-├── package.json              # type: module, tsx, dev/start/build scripts updated
+├── package.json              # type: module, @swc-node/register, dev/start/build scripts updated
 ├── tsconfig.json             # moduleResolution: Bundler, module: ESNext, noEmit
-├── nest-cli.json             # still used by build:watch for decorator metadata? no — removed
+├── .swcrc                    # legacy decorators + decoratorMetadata
+├── nest-cli.json             # removed
 ├── src/
 │   ├── main.ts               # ESM bootstrap
 │   ├── app.module.ts         # imports ConfigModule + DatabaseModule + HealthModule
@@ -44,11 +45,12 @@ apps/api/
 
 ---
 
-## Task 1: Modernize `apps/api` package to ESM + tsx
+## Task 1: Modernize `apps/api` package to ESM + `@swc-node/register`
 
 **Files:**
 - Modify: `apps/api/package.json`
 - Modify: `apps/api/tsconfig.json`
+- Create: `apps/api/.swcrc`
 - Delete: `apps/api/nest-cli.json` (no longer needed without `nest build`)
 - Delete: `apps/api/tsconfig.build.json` (no longer needed)
 - Modify: `apps/api/src/main.ts`
@@ -68,8 +70,8 @@ Replace `apps/api/package.json` with:
   "type": "module",
   "scripts": {
     "build": "tsc -p tsconfig.json --noEmit",
-    "dev": "tsx watch --clear-screen=false src/main.ts",
-    "start": "tsx src/main.ts",
+    "dev": "node --import @swc-node/register/esm-register --watch src/main.ts",
+    "start": "node --import @swc-node/register/esm-register src/main.ts",
     "lint": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -84,19 +86,59 @@ Replace `apps/api/package.json` with:
     "@repo/db-mongoose": "workspace:*",
     "@repo/db-prisma": "workspace:*",
     "@repo/emails": "workspace:*",
+    "mongoose": "^8.8.3",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
     "zod": "^3.23.8"
   },
   "devDependencies": {
+    "@swc-node/register": "^1.10.9",
+    "@swc/core": "^1.10.1",
     "@types/express": "^5.0.0",
     "@types/node": "^22.10.2",
-    "tsx": "^4.19.2",
     "typescript": "^5.6.3",
     "vitest": "^2.1.8"
   }
 }
 ```
+
+Notes:
+- `@swc-node/register` is the SWC-based ESM loader. It compiles TypeScript on the fly **and** emits decorator metadata, which `tsx` (esbuild) cannot do.
+- `@swc/core` is the SWC compiler binary that `@swc-node/register` depends on.
+- `--import @swc-node/register/esm-register` is Node's modern way to register an ESM loader (`--import` is the post-Node 20 replacement for the older `--loader`).
+- `--watch` is Node's built-in file watcher (Node 20+) — no need for `nodemon` or `tsx watch`.
+- `mongoose` is added as a direct dep because `mongoose-infra.module.ts` (Task 3) imports it directly to create a connection.
+
+- [ ] **Step 1b: Create `.swcrc`**
+
+Create `apps/api/.swcrc`:
+
+```json
+{
+  "$schema": "https://json.schemastore.org/swcrc",
+  "sourceMaps": "inline",
+  "module": {
+    "type": "es6"
+  },
+  "jsc": {
+    "target": "es2022",
+    "parser": {
+      "syntax": "typescript",
+      "decorators": true,
+      "dynamicImport": true
+    },
+    "transform": {
+      "legacyDecorator": true,
+      "decoratorMetadata": true
+    },
+    "keepClassNames": true
+  }
+}
+```
+
+The two critical lines are `"legacyDecorator": true` and `"decoratorMetadata": true` — without them NestJS's DI cannot read constructor parameter types and you would have to write `@Inject(Token)` on every constructor parameter. With them, normal NestJS DI works as expected.
+
+`keepClassNames: true` is required because NestJS uses `class.name` internally to label providers in error messages and circular dependency detection.
 
 Notes:
 - `"type": "module"` — enables ESM for the whole package.
@@ -201,20 +243,22 @@ pnpm install
 pnpm --filter @repo/api build
 ```
 
-Expected: install succeeds (adds `tsx`, `zod`, workspace deps), build (`tsc --noEmit`) is green.
+Expected: install succeeds (adds `@swc-node/register`, `@swc/core`, `zod`, workspace deps), build (`tsc --noEmit`) is green.
 
-Then verify dev actually boots:
+Then verify the runtime actually boots:
 
 ```bash
-pnpm --filter @repo/api exec tsx src/main.ts &
-sleep 2
+pnpm --filter @repo/api exec node --import @swc-node/register/esm-register src/main.ts &
+sleep 3
 curl -sS http://localhost:3000/ || true
 kill %1 2>/dev/null || true
 ```
 
 You should see `[api] listening on http://localhost:3000` in stdout. Curl will return 404 because there are no routes yet — that's fine. Kill the process.
 
-If `tsx` fails to start because of a missing `reflect-metadata` load order or an ESM/CJS mismatch in `@nestjs/common`, STOP and report BLOCKED with the exact error. NestJS 10 publishes dual ESM/CJS builds so ESM consumption should work out of the box, but version mismatches can cause issues.
+If the runtime fails to start because of a missing `reflect-metadata` load order or an ESM/CJS mismatch in `@nestjs/common`, STOP and report BLOCKED with the exact error. NestJS 10 publishes dual ESM/CJS builds so ESM consumption should work out of the box, but version mismatches can cause issues.
+
+If you see "Reflect.getMetadata is not a function" the cause is `reflect-metadata` not being loaded as the first import — make sure `main.ts` has `import 'reflect-metadata';` as line 1.
 
 - [ ] **Step 8: Commit**
 
@@ -1004,7 +1048,7 @@ pnpm --filter @repo/api start &
 API_PID=$!
 ```
 
-Wait up to 5 seconds for the server to print `[api] listening on http://localhost:3000`.
+Wait up to 5 seconds for the server to print `[api] listening on http://localhost:3000`. The first boot may take an extra second while SWC compiles the source files.
 
 - [ ] **Step 4: Hit the health endpoint**
 

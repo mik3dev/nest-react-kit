@@ -1,11 +1,18 @@
+import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
-import { AppModule } from './app.module';
+
+import { AppModule } from './app.module.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-  app.enableCors();
-  const port = process.env.PORT ?? 3000;
+  const port = Number(process.env.API_PORT ?? 3000);
   await app.listen(port);
-  console.log(`API running on http://localhost:${port}`);
+  // eslint-disable-next-line no-console
+  console.log(`[api] listening on http://localhost:${port}`);
 }
-bootstrap();
+
+bootstrap().catch((err) => {
+  // eslint-disable-next-line no-console
+  console.error('[api] failed to bootstrap:', err);
+  process.exit(1);
+});
