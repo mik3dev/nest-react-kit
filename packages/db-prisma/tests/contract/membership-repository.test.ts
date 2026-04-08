@@ -2,7 +2,7 @@ import { buildPrismaTestEnv } from '../helpers/build-prisma-test-env.js';
 import { PrismaMembershipRepository } from '../../src/repositories/prisma-membership-repository.js';
 import { PrismaOrganizationRepository } from '../../src/repositories/prisma-organization-repository.js';
 import { PrismaUserRepository } from '../../src/repositories/prisma-user-repository.js';
-import { describeMembershipRepositoryContract } from './membership-repository.contract.js';
+import { describeMembershipRepositoryContract } from '@repo/core/testing';
 
 describeMembershipRepositoryContract('Prisma + SQLite', async () => {
   const env = await buildPrismaTestEnv();
