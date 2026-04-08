@@ -17,17 +17,31 @@ const PRISMA_BIN = resolve(
   '../../../../packages/db-prisma/node_modules/.bin/prisma',
 );
 
+export interface BuildApiTestEnvOptions {
+  emailDriver?: 'console' | 'file';
+  emailFileDir?: string;
+}
+
 export interface ApiTestEnv {
   app: INestApplication;
   moduleRef: TestingModule;
   baseUrl: string;
+  emailsDir: string | null;
   teardown: () => Promise<void>;
 }
 
-export async function buildApiTestEnv(): Promise<ApiTestEnv> {
-  const dir = mkdtempSync(join(tmpdir(), 'nrk-api-'));
-  const dbPath = join(dir, 'test.db');
+export async function buildApiTestEnv(
+  options: BuildApiTestEnvOptions = {},
+): Promise<ApiTestEnv> {
+  const workDir = mkdtempSync(join(tmpdir(), 'nrk-api-'));
+  const dbPath = join(workDir, 'test.db');
   const url = `file:${dbPath}`;
+
+  const emailDriver = options.emailDriver ?? 'console';
+  const emailsDir =
+    emailDriver === 'file'
+      ? (options.emailFileDir ?? join(workDir, 'emails'))
+      : null;
 
   execSync(
     `"${PRISMA_BIN}" db push --schema="${PRISMA_SCHEMA}" --skip-generate --accept-data-loss`,
@@ -56,9 +70,10 @@ export async function buildApiTestEnv(): Promise<ApiTestEnv> {
     PASSWORD_RESET_TTL_MINUTES: '30',
     EMAIL_VERIFICATION_TTL_HOURS: '24',
     INVITATION_TTL_DAYS: '7',
-    EMAIL_DRIVER: 'console',
+    EMAIL_DRIVER: emailDriver,
     EMAIL_FROM: 'nest-react-kit <no-reply@localhost>',
     EMAIL_APP_NAME: 'nest-react-kit',
+    ...(emailsDir ? { EMAIL_FILE_DIR: emailsDir } : {}),
   });
 
   const { AppModule } = await import('../../src/app.module.js');
@@ -74,9 +89,10 @@ export async function buildApiTestEnv(): Promise<ApiTestEnv> {
     app,
     moduleRef,
     baseUrl,
+    emailsDir,
     teardown: async () => {
       await app.close();
-      rmSync(dir, { recursive: true, force: true });
+      rmSync(workDir, { recursive: true, force: true });
     },
   };
 }

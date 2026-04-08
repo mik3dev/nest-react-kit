@@ -47,12 +47,14 @@ export class ApiKeyAuthGuard implements CanActivate {
       request.principal = principal;
       return true;
     } catch (error) {
+      // Re-throw domain errors that have specific HTTP mappings so that
+      // DomainErrorFilter can produce the correct error body (e.g. api_key_revoked).
       if (
         error instanceof ApiKeyRevokedError ||
         error instanceof ApiKeyExpiredError ||
         error instanceof IpNotAllowedError
       ) {
-        throw new UnauthorizedException(error.code);
+        throw error;
       }
       if (error instanceof DomainError) {
         throw new UnauthorizedException(error.code);
