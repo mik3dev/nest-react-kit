@@ -44,6 +44,9 @@ importers:
       '@repo/emails':
         specifier: workspace:*
         version: link:../../packages/emails
+      '@repo/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       bcrypt:
         specifier: ^5.1.1
         version: 5.1.1
