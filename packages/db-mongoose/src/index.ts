@@ -3,3 +3,4 @@ export * from './repositories/mongoose-user-repository.js';
 export * from './repositories/mongoose-organization-repository.js';
 export * from './repositories/mongoose-membership-repository.js';
 export * from './repositories/mongoose-session-repository.js';
+export * from './repositories/mongoose-api-key-repository.js';
