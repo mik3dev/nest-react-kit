@@ -1,6 +1,8 @@
 import { Module, type Provider } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD, Reflector } from '@nestjs/core';
 
+import { CookieService } from '../common/cookie.service.js';
+import { AuthController } from './controllers/auth.controller.js';
 import { DomainErrorFilter } from './filters/domain-error.filter.js';
 import { AnyAuthGuard } from './guards/any-auth.guard.js';
 import { ApiKeyAuthGuard } from './guards/api-key-auth.guard.js';
@@ -35,7 +37,8 @@ const providers: Provider[] = [
 ];
 
 @Module({
-  providers,
+  controllers: [AuthController],
+  providers: [...providers, CookieService],
   exports: [
     ...identityProviders,
     ...emailFlowProviders,
@@ -44,6 +47,7 @@ const providers: Provider[] = [
     SessionAuthGuard,
     ApiKeyAuthGuard,
     AnyAuthGuard,
+    CookieService,
   ],
 })
 export class AuthModule {}
