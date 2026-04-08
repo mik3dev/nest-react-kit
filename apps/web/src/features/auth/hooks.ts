@@ -5,14 +5,23 @@ import {
   type UseMutationResult,
   type UseQueryResult,
 } from '@tanstack/react-query';
-import type { LoginDto, RegisterDto } from '@repo/shared';
+import type {
+  ForgotPasswordDto,
+  LoginDto,
+  MagicLinkRequestDto,
+  RegisterDto,
+  ResetPasswordDto,
+} from '@repo/shared';
 
 import { ApiError } from '../../lib/api-error.js';
 import {
   fetchMe,
+  forgotPassword,
   login,
   logout,
   register,
+  requestMagicLink,
+  resetPassword,
   type MeResponse,
 } from './api.js';
 
@@ -61,5 +70,35 @@ export function useRegister(): UseMutationResult<
     RegisterDto
   >({
     mutationFn: register,
+  });
+}
+
+export function useForgotPassword(): UseMutationResult<
+  { ok: true },
+  ApiError,
+  ForgotPasswordDto
+> {
+  return useMutation<{ ok: true }, ApiError, ForgotPasswordDto>({
+    mutationFn: forgotPassword,
+  });
+}
+
+export function useResetPassword(): UseMutationResult<
+  { ok: true },
+  ApiError,
+  ResetPasswordDto
+> {
+  return useMutation<{ ok: true }, ApiError, ResetPasswordDto>({
+    mutationFn: resetPassword,
+  });
+}
+
+export function useRequestMagicLink(): UseMutationResult<
+  { ok: true },
+  ApiError,
+  MagicLinkRequestDto
+> {
+  return useMutation<{ ok: true }, ApiError, MagicLinkRequestDto>({
+    mutationFn: requestMagicLink,
   });
 }
