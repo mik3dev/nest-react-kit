@@ -24,3 +24,4 @@ export * from './authenticate-api-key.js';
 export * from './update-user-profile.js';
 export * from './list-user-sessions.js';
 export * from './get-my-profile.js';
+export * from './get-organization.js';
