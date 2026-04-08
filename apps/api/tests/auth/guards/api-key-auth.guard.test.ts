@@ -1,10 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ExecutionContext, UnauthorizedException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import {
-  ApiKeyRevokedError,
-  type ApiKeyPrincipal,
-} from '@repo/core';
+import { ApiKeyRevokedError } from '@repo/core';
+import type { ApiKeyPrincipal } from '@repo/auth';
 
 import { ApiKeyAuthGuard } from '../../../src/auth/guards/api-key-auth.guard.js';
 

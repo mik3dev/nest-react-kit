@@ -39,7 +39,7 @@ async function registerAndLogin(
     .post('/auth/login')
     .send({ email, password: 'correct-horse' })
     .expect(200);
-  return extractCookies(login.headers['set-cookie'] as string[]);
+  return extractCookies(login.headers['set-cookie'] as unknown as string[]);
 }
 
 describe('Organization controllers — full flow', () => {
