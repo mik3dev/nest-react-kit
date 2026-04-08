@@ -57,6 +57,7 @@ const providers: Provider[] = [
   ...organizationProviders,
   ...apiKeyProviders,
   ...guardProviders,
+  { provide: APP_GUARD, useExisting: SessionAuthGuard },
   { provide: APP_GUARD, useExisting: ScopeGuard },
   { provide: APP_FILTER, useClass: DomainErrorFilter },
 ];

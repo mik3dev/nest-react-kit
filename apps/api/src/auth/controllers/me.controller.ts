@@ -9,7 +9,6 @@ import {
   Post,
   Res,
   UseGuards,
-  UsePipes,
 } from '@nestjs/common';
 import type { Response } from 'express';
 
@@ -94,10 +93,9 @@ export class MeController {
 
   @Patch()
   @RequireScope('profile:write')
-  @UsePipes(new ZodValidationPipe(UpdateProfileDto))
   async update(
     @CurrentPrincipal() principal: Principal | undefined,
-    @Body() body: UpdateProfileDto,
+    @Body(new ZodValidationPipe(UpdateProfileDto)) body: UpdateProfileDto,
   ) {
     const user = requireUserPrincipal(principal);
     const result = await this.updateProfile.execute({
@@ -116,10 +114,9 @@ export class MeController {
   @Post('password')
   @HttpCode(200)
   @RequireScope('profile:write')
-  @UsePipes(new ZodValidationPipe(ChangePasswordDto))
   async password(
     @CurrentPrincipal() principal: Principal | undefined,
-    @Body() body: ChangePasswordDto,
+    @Body(new ZodValidationPipe(ChangePasswordDto)) body: ChangePasswordDto,
     @Res({ passthrough: true }) res: Response,
   ): Promise<{ ok: true }> {
     const user = requireUserPrincipal(principal);
@@ -190,10 +187,9 @@ export class MeController {
   @Post('switch-organization')
   @HttpCode(200)
   @RequireScope('profile:write')
-  @UsePipes(new ZodValidationPipe(SwitchOrganizationDto))
   async switchOrg(
     @CurrentPrincipal() principal: Principal | undefined,
-    @Body() body: SwitchOrganizationDto,
+    @Body(new ZodValidationPipe(SwitchOrganizationDto)) body: SwitchOrganizationDto,
     @Res({ passthrough: true }) res: Response,
   ): Promise<{ ok: true; currentOrganizationId: string }> {
     const user = requireUserPrincipal(principal);
