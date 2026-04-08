@@ -91,7 +91,7 @@ describe('E2E — full happy path', () => {
         .send({ email: 'user-a@example.com', password: 'correct-horse' });
       expect(loginA.status).toBe(200);
       const cookiesA = extractCookies(
-        loginA.headers['set-cookie'] as string[],
+        loginA.headers['set-cookie'] as unknown as string[],
       );
       expect(cookiesA.accessToken).toBeTruthy();
       expect(cookiesA.csrfToken).toBeTruthy();
@@ -153,7 +153,7 @@ describe('E2E — full happy path', () => {
         .send({ email: 'user-b@example.com', password: 'correct-horse' });
       expect(loginB.status).toBe(200);
       const cookiesB = extractCookies(
-        loginB.headers['set-cookie'] as string[],
+        loginB.headers['set-cookie'] as unknown as string[],
       );
 
       const meB = await request(server)

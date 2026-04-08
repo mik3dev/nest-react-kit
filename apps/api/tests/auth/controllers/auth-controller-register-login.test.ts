@@ -59,7 +59,7 @@ describe('AuthController — register + login + logout', () => {
       });
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ ok: true });
-    const setCookie = response.headers['set-cookie'] as string[];
+    const setCookie = response.headers['set-cookie'] as unknown as string[];
     expect(Array.isArray(setCookie)).toBe(true);
     expect(setCookie.some((c) => c.startsWith('access_token='))).toBe(true);
     expect(setCookie.some((c) => c.startsWith('refresh_token='))).toBe(true);
@@ -79,7 +79,7 @@ describe('AuthController — register + login + logout', () => {
       .send({});
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ ok: true });
-    const setCookie = response.headers['set-cookie'] as string[];
+    const setCookie = response.headers['set-cookie'] as unknown as string[];
     expect(Array.isArray(setCookie)).toBe(true);
     // Clear cookies set maxAge=0 → the cookie header contains Max-Age=0
     expect(setCookie.some((c) => /access_token=/.test(c))).toBe(true);

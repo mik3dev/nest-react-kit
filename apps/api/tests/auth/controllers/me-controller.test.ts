@@ -46,7 +46,7 @@ async function loginMiguel(env: ApiTestEnv): Promise<AuthCookies> {
     })
     .expect(200);
 
-  return extractCookies(response.headers['set-cookie'] as string[]);
+  return extractCookies(response.headers['set-cookie'] as unknown as string[]);
 }
 
 describe('MeController', () => {
@@ -158,7 +158,7 @@ describe('MeController', () => {
         })
         .expect(200);
 
-      const cookies2 = extractCookies(login.headers['set-cookie'] as string[]);
+      const cookies2 = extractCookies(login.headers['set-cookie'] as unknown as string[]);
 
       const logoutResponse = await request(env.app.getHttpServer())
         .post('/me/logout-all')
@@ -195,7 +195,7 @@ describe('MeController', () => {
         })
         .expect(200);
 
-      const pwCookies = extractCookies(login.headers['set-cookie'] as string[]);
+      const pwCookies = extractCookies(login.headers['set-cookie'] as unknown as string[]);
 
       const response = await request(env.app.getHttpServer())
         .post('/me/password')
@@ -224,7 +224,7 @@ describe('MeController', () => {
         })
         .expect(200);
 
-      const pw2Cookies = extractCookies(login.headers['set-cookie'] as string[]);
+      const pw2Cookies = extractCookies(login.headers['set-cookie'] as unknown as string[]);
 
       const response = await request(env.app.getHttpServer())
         .post('/me/password')

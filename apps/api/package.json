@@ -7,7 +7,7 @@
     "build": "tsc -p tsconfig.json --noEmit",
     "dev": "node --import @swc-node/register/esm-register --watch src/main.ts",
     "start": "node --import @swc-node/register/esm-register src/main.ts",
-    "lint": "tsc --noEmit",
+    "lint": "tsc --noEmit -p tsconfig.lint.json",
     "test": "vitest run",
     "test:watch": "vitest",
     "clean": "rm -rf dist .turbo"

@@ -44,7 +44,7 @@ beforeAll(async () => {
     .post('/auth/login')
     .send({ email: 'csrf@example.com', password: 'correct-horse' })
     .expect(200);
-  csrfCookies = extractCookies(login.headers['set-cookie'] as string[]);
+  csrfCookies = extractCookies(login.headers['set-cookie'] as unknown as string[]);
 });
 
 afterAll(async () => {
