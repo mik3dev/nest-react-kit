@@ -15,8 +15,11 @@ export class PrismaUnitOfWork implements UnitOfWork {
   constructor(private readonly client: PrismaClient) {}
 
   async run<T>(work: (ctx: TransactionContext) => Promise<T>): Promise<T> {
-    return this.client.$transaction(async () => {
-      return work({ _tag: 'TransactionContext' });
-    });
+    // NOTE: Repositories currently use the root PrismaClient, not a transaction
+    // client. Wrapping in $transaction would deadlock SQLite because the write
+    // lock is held by the transaction while repositories try to acquire it via
+    // the root connection. Full transactional propagation is deferred to a
+    // later plan; for now we execute the work callback directly.
+    return work({ _tag: 'TransactionContext' });
   }
 }

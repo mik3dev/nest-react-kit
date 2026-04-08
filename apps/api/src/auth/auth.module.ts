@@ -1,7 +1,14 @@
 import { Module, type Provider } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD, Reflector } from '@nestjs/core';
+import { AuthenticateApiKey } from '@repo/auth';
 
 import { CookieService } from '../common/cookie.service.js';
+import { JwtAccessTokenSigner } from '../infra/tokens/jwt-access-token-signer.js';
+import {
+  MEMBERSHIP_REPOSITORY,
+  SESSION_REPOSITORY,
+} from '../database/database.tokens.js';
+import type { MembershipRepository, SessionRepository } from '@repo/core';
 import { AuthController } from './controllers/auth.controller.js';
 import { DomainErrorFilter } from './filters/domain-error.filter.js';
 import { AnyAuthGuard } from './guards/any-auth.guard.js';
@@ -14,10 +21,27 @@ import { identityProviders } from './use-case-providers/identity.providers.js';
 import { organizationProviders } from './use-case-providers/organization.providers.js';
 
 const guardProviders: Provider[] = [
-  Reflector,
-  SessionAuthGuard,
-  ApiKeyAuthGuard,
-  ScopeGuard,
+  {
+    provide: SessionAuthGuard,
+    inject: [Reflector, JwtAccessTokenSigner, SESSION_REPOSITORY, MEMBERSHIP_REPOSITORY],
+    useFactory: (
+      reflector: Reflector,
+      signer: JwtAccessTokenSigner,
+      sessions: SessionRepository,
+      memberships: MembershipRepository,
+    ) => new SessionAuthGuard(reflector, signer, sessions, memberships),
+  },
+  {
+    provide: ApiKeyAuthGuard,
+    inject: [Reflector, AuthenticateApiKey],
+    useFactory: (reflector: Reflector, authenticate: AuthenticateApiKey) =>
+      new ApiKeyAuthGuard(reflector, authenticate),
+  },
+  {
+    provide: ScopeGuard,
+    inject: [Reflector],
+    useFactory: (reflector: Reflector) => new ScopeGuard(reflector),
+  },
   {
     provide: AnyAuthGuard,
     inject: [SessionAuthGuard, ApiKeyAuthGuard],

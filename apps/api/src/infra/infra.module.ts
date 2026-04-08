@@ -17,7 +17,13 @@ import { JwtAccessTokenSigner } from './tokens/jwt-access-token-signer.js';
 const providers: Provider[] = [
   {
     provide: PASSWORD_HASHER,
-    useFactory: () => new BcryptPasswordHasher(),
+    inject: [EnvService],
+    useFactory: (env: EnvService) => {
+      // Use fewer bcrypt rounds in test to keep operations fast enough
+      // to stay within SQLite's transaction timeout.
+      const rounds = env.get('NODE_ENV') === 'test' ? 4 : 12;
+      return new BcryptPasswordHasher(rounds);
+    },
   },
   {
     provide: TOKEN_GENERATOR,
@@ -41,6 +47,11 @@ const providers: Provider[] = [
         issuer: env.get('EMAIL_APP_NAME'),
       }),
   },
+  {
+    provide: JwtAccessTokenSigner,
+    inject: [JWT_ACCESS_TOKEN_SIGNER],
+    useFactory: (signer: JwtAccessTokenSigner) => signer,
+  },
 ];
 
 @Global()
@@ -52,6 +63,7 @@ const providers: Provider[] = [
     CLOCK,
     ID_GENERATOR,
     JWT_ACCESS_TOKEN_SIGNER,
+    JwtAccessTokenSigner,
   ],
 })
 export class InfraModule {}
