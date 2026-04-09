@@ -10,6 +10,8 @@ import { LoginPage } from './login-page.js';
 import { MagicLinkPage } from './magic-link-page.js';
 import { RegisterPage } from './register-page.js';
 import { ResetPasswordPage } from './reset-password-page.js';
+import { SettingsProfilePage } from './settings-profile-page.js';
+import { SettingsSecurityPage } from './settings-security-page.js';
 import { VerifyEmailPage } from './verify-email-page.js';
 
 export const router = createBrowserRouter([
@@ -32,6 +34,8 @@ export const router = createBrowserRouter([
         element: <AppLayout />,
         children: [
           { path: '/', element: <DashboardPage /> },
+          { path: '/settings/profile', element: <SettingsProfilePage /> },
+          { path: '/settings/security', element: <SettingsSecurityPage /> },
         ],
       },
     ],
