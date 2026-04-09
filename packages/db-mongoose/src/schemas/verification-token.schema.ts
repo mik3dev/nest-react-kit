@@ -4,7 +4,8 @@ export type VerificationPurposeValue =
   | 'email_verification'
   | 'password_reset'
   | 'magic_link'
-  | 'organization_invitation';
+  | 'organization_invitation'
+  | 'email_change';
 
 export interface VerificationTokenDoc {
   _id: string;
@@ -31,6 +32,7 @@ const verificationTokenSchema = new Schema<VerificationTokenDoc>(
         'password_reset',
         'magic_link',
         'organization_invitation',
+        'email_change',
       ],
     },
     hashedToken: { type: String, required: true, unique: true, index: true },
