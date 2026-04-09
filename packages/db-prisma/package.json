@@ -20,7 +20,7 @@
   "dependencies": {
     "@prisma/client": "^5.22.0",
     "@repo/core": "workspace:*",
-    "ulid": "^2.3.0"
+    "ulid": "^3.0.2"
   },
   "devDependencies": {
     "@types/node": "22",
