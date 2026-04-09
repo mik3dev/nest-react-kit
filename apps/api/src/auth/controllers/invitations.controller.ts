@@ -1,14 +1,21 @@
 import {
   Body,
   Controller,
+  Delete,
   ForbiddenException,
+  Get,
   HttpCode,
   Param,
   Post,
   UnauthorizedException,
 } from '@nestjs/common';
 
-import { InviteToOrganization, type Principal } from '@repo/auth';
+import {
+  InviteToOrganization,
+  ListPendingInvitations,
+  RevokeInvitation,
+  type Principal,
+} from '@repo/auth';
 import { CreateInvitationDto } from '@repo/shared';
 
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
@@ -24,7 +31,11 @@ function requireUserId(principal: Principal | undefined): string {
 
 @Controller('organizations/:organizationId/invitations')
 export class InvitationsController {
-  constructor(private readonly invite: InviteToOrganization) {}
+  constructor(
+    private readonly invite: InviteToOrganization,
+    private readonly listPending: ListPendingInvitations,
+    private readonly revokeInvitation: RevokeInvitation,
+  ) {}
 
   @Post()
   @HttpCode(202)
@@ -41,6 +52,46 @@ export class InvitationsController {
       organizationId,
       email: body.email,
       role: body.role,
+    });
+    return { ok: true as const };
+  }
+
+  @Get()
+  @RequireScope('members:invite')
+  async list(
+    @CurrentPrincipal() principal: Principal | undefined,
+    @Param('organizationId') organizationId: string,
+  ) {
+    const userId = requireUserId(principal);
+    const { invitations } = await this.listPending.execute({
+      actorUserId: userId,
+      organizationId,
+    });
+    return {
+      invitations: invitations.map((i) => ({
+        id: i.id,
+        email: i.email,
+        role: i.role,
+        inviterUserId: i.inviterUserId,
+        expiresAt: i.expiresAt,
+        createdAt: i.createdAt,
+      })),
+    };
+  }
+
+  @Delete(':invitationId')
+  @HttpCode(200)
+  @RequireScope('members:invite')
+  async revoke(
+    @CurrentPrincipal() principal: Principal | undefined,
+    @Param('organizationId') organizationId: string,
+    @Param('invitationId') invitationId: string,
+  ) {
+    const userId = requireUserId(principal);
+    await this.revokeInvitation.execute({
+      actorUserId: userId,
+      organizationId,
+      invitationId,
     });
     return { ok: true as const };
   }

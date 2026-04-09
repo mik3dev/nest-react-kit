@@ -16,6 +16,8 @@ import {
   InsufficientPermissionsError,
   InsufficientScopeError,
   InvalidCredentialsError,
+  InvitationAlreadyConsumedError,
+  InvitationNotFoundError,
   IpNotAllowedError,
   NotAMemberError,
   OrganizationSlugTakenError,
@@ -98,6 +100,12 @@ export class DomainErrorFilter implements ExceptionFilter {
         status: 422,
         body: { error: 'cannot_modify_personal_organization' },
       };
+    }
+    if (error instanceof InvitationNotFoundError) {
+      return { status: 404, body: { error: 'invitation_not_found' } };
+    }
+    if (error instanceof InvitationAlreadyConsumedError) {
+      return { status: 410, body: { error: 'invitation_already_consumed' } };
     }
     return { status: 500, body: { error: error.code } };
   }
