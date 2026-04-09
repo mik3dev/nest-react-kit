@@ -20,6 +20,7 @@ import type {
   RequestEmailChangeDto,
   ResetPasswordDto,
   SwitchOrganizationDto,
+  TransferOwnershipDto,
   UpdateMemberRoleDto,
   UpdateProfileDto,
   VerifyEmailConfirmDto,
@@ -56,6 +57,7 @@ import {
   revokeApiKey,
   revokeInvitation,
   switchOrganization,
+  transferOwnership,
   updateMemberRole,
   updateOrganization,
   updateProfile,
@@ -429,6 +431,19 @@ export function useRemoveMember(
     mutationFn: (membershipId) => removeMember(orgId, membershipId),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: MEMBERS_QUERY_KEY(orgId) });
+    },
+  });
+}
+
+export function useTransferOwnership(
+  orgId: string,
+): UseMutationResult<{ ok: true }, ApiError, TransferOwnershipDto> {
+  const qc = useQueryClient();
+  return useMutation<{ ok: true }, ApiError, TransferOwnershipDto>({
+    mutationFn: (body) => transferOwnership(orgId, body),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: MEMBERS_QUERY_KEY(orgId) });
+      void qc.invalidateQueries({ queryKey: ME_QUERY_KEY });
     },
   });
 }

@@ -58,7 +58,12 @@ async function setup(): Promise<{
   const plainToken = token.hashedToken.replace('hashed:', ''); // e.g. token_2
 
   const confirmUseCase = new ConfirmEmailChange(
-    { users: env.users, verificationTokens: env.verificationTokens, uow: env.uow },
+    {
+      users: env.users,
+      verificationTokens: env.verificationTokens,
+      uow: env.uow,
+      auditEvents: env.auditEvents,
+    },
     { tokens: env.tokens, clock: env.clock },
     {},
   );

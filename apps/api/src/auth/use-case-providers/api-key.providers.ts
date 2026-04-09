@@ -9,6 +9,7 @@ import {
 } from '@repo/auth';
 import type {
   ApiKeyRepository,
+  AuditEventRepository,
   Clock,
   MembershipRepository,
   OrganizationRepository,
@@ -21,6 +22,7 @@ import type {
 import { EnvService } from '../../config/env.service.js';
 import {
   API_KEY_REPOSITORY,
+  AUDIT_EVENT_REPOSITORY,
   MEMBERSHIP_REPOSITORY,
   ORGANIZATION_REPOSITORY,
   SESSION_REPOSITORY,
@@ -39,6 +41,7 @@ export const apiKeyProviders: Provider[] = [
       ORGANIZATION_REPOSITORY,
       MEMBERSHIP_REPOSITORY,
       API_KEY_REPOSITORY,
+      AUDIT_EVENT_REPOSITORY,
       TOKEN_GENERATOR,
       PASSWORD_HASHER,
       CLOCK,
@@ -48,24 +51,26 @@ export const apiKeyProviders: Provider[] = [
       organizations: OrganizationRepository,
       memberships: MembershipRepository,
       apiKeys: ApiKeyRepository,
+      auditEvents: AuditEventRepository,
       tokens: TokenGenerator,
       hasher: PasswordHasher,
       clock: Clock,
       _env: EnvService,
     ) =>
       new IssueApiKey(
-        { organizations, memberships, apiKeys },
+        { organizations, memberships, apiKeys, auditEvents },
         { tokens, hasher, clock },
         { keyPrefix: 'nrk_live_' },
       ),
   },
   {
     provide: RevokeApiKey,
-    inject: [MEMBERSHIP_REPOSITORY, API_KEY_REPOSITORY],
+    inject: [MEMBERSHIP_REPOSITORY, API_KEY_REPOSITORY, AUDIT_EVENT_REPOSITORY],
     useFactory: (
       memberships: MembershipRepository,
       apiKeys: ApiKeyRepository,
-    ) => new RevokeApiKey({ memberships, apiKeys }, {}, {}),
+      auditEvents: AuditEventRepository,
+    ) => new RevokeApiKey({ memberships, apiKeys, auditEvents }, {}, {}),
   },
   {
     provide: ListApiKeys,

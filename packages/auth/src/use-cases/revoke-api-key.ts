@@ -2,6 +2,7 @@ import {
   ApiKeyRevokedError,
   NotAMemberError,
   type ApiKeyRepository,
+  type AuditEventRepository,
   type Id,
   type MembershipRepository,
 } from '@repo/core';
@@ -9,6 +10,7 @@ import {
 export interface RevokeApiKeyRepos {
   memberships: MembershipRepository;
   apiKeys: ApiKeyRepository;
+  auditEvents: AuditEventRepository;
 }
 
 export type RevokeApiKeyPorts = Record<string, never>;
@@ -45,5 +47,16 @@ export class RevokeApiKey {
     }
 
     await this.repos.apiKeys.revoke(apiKey.id);
+
+    await this.repos.auditEvents.create({
+      action: 'api_key.revoked',
+      actorType: 'user',
+      actorId: input.actorUserId,
+      organizationId: input.organizationId,
+      targetType: 'api_key',
+      targetId: apiKey.id,
+      metadata: { apiKeyId: apiKey.id },
+      ip: null,
+    });
   }
 }

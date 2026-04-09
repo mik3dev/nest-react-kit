@@ -1,12 +1,14 @@
 import {
   CannotRemoveLastOwnerError,
   NotAMemberError,
+  type AuditEventRepository,
   type Id,
   type MembershipRepository,
 } from '@repo/core';
 
 export interface RemoveMemberRepos {
   memberships: MembershipRepository;
+  auditEvents: AuditEventRepository;
 }
 
 export type RemoveMemberPorts = Record<string, never>;
@@ -49,6 +51,18 @@ export class RemoveMember {
       if (ownerCount <= 1) throw new CannotRemoveLastOwnerError();
     }
 
+    const removedUserId = target.userId;
     await this.repos.memberships.delete(target.id);
+
+    await this.repos.auditEvents.create({
+      action: 'member.removed',
+      actorType: 'user',
+      actorId: input.actorUserId,
+      organizationId: input.organizationId,
+      targetType: 'membership',
+      targetId: target.id,
+      metadata: { membershipId: target.id, removedUserId },
+      ip: null,
+    });
   }
 }

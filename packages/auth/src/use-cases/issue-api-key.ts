@@ -3,6 +3,7 @@ import {
   OrganizationNotFoundError,
   type ApiKey,
   type ApiKeyRepository,
+  type AuditEventRepository,
   type Clock,
   type Id,
   type MembershipRepository,
@@ -16,6 +17,7 @@ export interface IssueApiKeyRepos {
   organizations: OrganizationRepository;
   memberships: MembershipRepository;
   apiKeys: ApiKeyRepository;
+  auditEvents: AuditEventRepository;
 }
 
 export interface IssueApiKeyPorts {
@@ -79,6 +81,17 @@ export class IssueApiKey {
       scopes: input.scopes,
       ipAllowlist: input.ipAllowlist,
       expiresAt: input.expiresAt,
+    });
+
+    await this.repos.auditEvents.create({
+      action: 'api_key.created',
+      actorType: 'user',
+      actorId: input.actorUserId,
+      organizationId: organization.id,
+      targetType: 'api_key',
+      targetId: apiKey.id,
+      metadata: { apiKeyId: apiKey.id, name: input.name, scopes: input.scopes },
+      ip: null,
     });
 
     return { apiKey, plainKey };

@@ -328,6 +328,56 @@ describe('SettingsOrganizationPage', () => {
     });
   });
 
+  it('transfer button appears next to non-owner members and calls transferOwnership on confirm', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(authApi, 'transferOwnership').mockResolvedValue({ ok: true });
+    const listMembersSpy = vi.spyOn(authApi, 'listMembers').mockResolvedValue(FAKE_MEMBERS);
+
+    renderAt('/settings/organization');
+    await waitFor(() =>
+      expect(screen.getByText('bob@example.com')).toBeInTheDocument(),
+    );
+
+    // "Transferir" icon button should appear for Bob (non-owner, non-current-user)
+    const transferBtn = screen.getByRole('button', { name: /transferir ownership a bob@example.com/i });
+    expect(transferBtn).toBeInTheDocument();
+
+    await user.click(transferBtn);
+
+    // ConfirmDialog should appear
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog).toBeInTheDocument();
+
+    // Click confirm (danger button inside dialog)
+    const confirmBtn = dialog.querySelector('button[class*="danger"]');
+    if (!confirmBtn) throw new Error('confirm button not found in dialog');
+    await user.click(confirmBtn);
+
+    await waitFor(() => {
+      const calls = vi.mocked(authApi.transferOwnership).mock.calls;
+      expect(calls.length).toBeGreaterThan(0);
+      expect(calls[0]![0]).toBe('org1');
+      expect(calls[0]![1]).toMatchObject({ membershipId: 'm2' });
+    });
+
+    // After success, members list should be refetched
+    await waitFor(() => {
+      expect(listMembersSpy.mock.calls.length).toBeGreaterThan(1);
+    });
+  });
+
+  it('transfer button does NOT appear for owner members', async () => {
+    renderAt('/settings/organization');
+    await waitFor(() =>
+      expect(screen.getByText('owner@example.com')).toBeInTheDocument(),
+    );
+
+    // "Transferir" should not appear next to the owner (themselves)
+    expect(
+      screen.queryByRole('button', { name: /transferir ownership a owner@example.com/i }),
+    ).not.toBeInTheDocument();
+  });
+
   it('shows error when removeMember fails with last_owner', async () => {
     const user = userEvent.setup();
     vi.spyOn(authApi, 'removeMember').mockRejectedValue(

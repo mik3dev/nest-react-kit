@@ -107,3 +107,19 @@ model VerificationToken {
   @@index([purpose, expiresAt])
   @@index([organizationId, purpose, expiresAt])
 }
+
+model AuditEvent {
+  id             String   @id
+  action         String
+  actorType      String
+  actorId        String
+  organizationId String?
+  targetType     String?
+  targetId       String?
+  metadata       String   @default("{}")
+  ip             String?
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, createdAt])
+  @@index([actorId, createdAt])
+}

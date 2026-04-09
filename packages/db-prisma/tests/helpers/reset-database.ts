@@ -5,6 +5,7 @@ import type { PrismaClient } from '@prisma/client';
  * tests to keep them isolated. Order matters because of FK constraints.
  */
 export async function resetDatabase(client: PrismaClient): Promise<void> {
+  await client.auditEvent.deleteMany();
   await client.verificationToken.deleteMany();
   await client.apiKey.deleteMany();
   await client.session.deleteMany();

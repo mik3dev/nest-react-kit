@@ -5,6 +5,7 @@ export * from './in-memory-session-repository.js';
 export * from './in-memory-api-key-repository.js';
 export * from './in-memory-verification-token-repository.js';
 export * from './in-memory-unit-of-work.js';
+export * from './in-memory-audit-event-repository.js';
 export * from './fake-password-hasher.js';
 export * from './deterministic-token-generator.js';
 export * from './fixed-clock.js';

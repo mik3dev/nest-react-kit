@@ -33,6 +33,7 @@ async function setup() {
       organizations: env.organizations,
       memberships: env.memberships,
       apiKeys: env.apiKeys,
+      auditEvents: env.auditEvents,
     },
     { tokens: env.tokens, hasher: env.hasher, clock: env.clock },
     CONFIG,

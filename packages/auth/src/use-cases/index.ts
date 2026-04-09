@@ -31,3 +31,5 @@ export * from './revoke-invitation.js';
 export * from './request-email-change.js';
 export * from './confirm-email-change.js';
 export * from './delete-account.js';
+export * from './transfer-organization-ownership.js';
+export * from './list-audit-log.js';

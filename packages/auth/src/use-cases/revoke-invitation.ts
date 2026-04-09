@@ -3,6 +3,7 @@ import {
   InvitationAlreadyConsumedError,
   InvitationNotFoundError,
   NotAMemberError,
+  type AuditEventRepository,
   type Clock,
   type Id,
   type MembershipRepository,
@@ -20,6 +21,7 @@ export class RevokeInvitation {
     private readonly repos: {
       memberships: MembershipRepository;
       verificationTokens: VerificationTokenRepository;
+      auditEvents: AuditEventRepository;
     },
     private readonly ports: { clock: Clock },
     private readonly _config: Record<string, never>,
@@ -55,5 +57,19 @@ export class RevokeInvitation {
       input.invitationId,
       this.ports.clock.now(),
     );
+
+    await this.repos.auditEvents.create({
+      action: 'invitation.revoked',
+      actorType: 'user',
+      actorId: input.actorUserId,
+      organizationId: input.organizationId,
+      targetType: 'invitation',
+      targetId: input.invitationId,
+      metadata: {
+        invitationId: input.invitationId,
+        email: token.email ?? null,
+      },
+      ip: null,
+    });
   }
 }

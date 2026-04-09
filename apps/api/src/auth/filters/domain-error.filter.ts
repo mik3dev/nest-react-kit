@@ -6,6 +6,7 @@ import {
 import type { Response } from 'express';
 
 import {
+  AlreadyOwnerError,
   ApiKeyExpiredError,
   ApiKeyRevokedError,
   CannotDeleteAccountLastOwnerError,
@@ -124,6 +125,9 @@ export class DomainErrorFilter implements ExceptionFilter {
           details: { organizations: error.organizations },
         },
       };
+    }
+    if (error instanceof AlreadyOwnerError) {
+      return { status: 422, body: { error: 'already_owner' } };
     }
     return { status: 500, body: { error: error.code } };
   }

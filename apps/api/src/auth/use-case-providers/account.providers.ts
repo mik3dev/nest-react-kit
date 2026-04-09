@@ -7,6 +7,7 @@ import {
 } from '@repo/auth';
 import type {
   ApiKeyRepository,
+  AuditEventRepository,
   Clock,
   MembershipRepository,
   OrganizationRepository,
@@ -21,6 +22,7 @@ import type {
 import { EnvService } from '../../config/env.service.js';
 import {
   API_KEY_REPOSITORY,
+  AUDIT_EVENT_REPOSITORY,
   MEMBERSHIP_REPOSITORY,
   ORGANIZATION_REPOSITORY,
   SESSION_REPOSITORY,
@@ -71,6 +73,7 @@ export const accountProviders: Provider[] = [
     inject: [
       USER_REPOSITORY,
       VERIFICATION_TOKEN_REPOSITORY,
+      AUDIT_EVENT_REPOSITORY,
       UNIT_OF_WORK,
       TOKEN_GENERATOR,
       CLOCK,
@@ -78,12 +81,13 @@ export const accountProviders: Provider[] = [
     useFactory: (
       users: UserRepository,
       verificationTokens: VerificationTokenRepository,
+      auditEvents: AuditEventRepository,
       uow: UnitOfWork,
       tokens: TokenGenerator,
       clock: Clock,
     ) =>
       new ConfirmEmailChange(
-        { users, verificationTokens, uow },
+        { users, verificationTokens, auditEvents, uow },
         { tokens, clock },
         {},
       ),
@@ -97,6 +101,7 @@ export const accountProviders: Provider[] = [
       SESSION_REPOSITORY,
       VERIFICATION_TOKEN_REPOSITORY,
       API_KEY_REPOSITORY,
+      AUDIT_EVENT_REPOSITORY,
       UNIT_OF_WORK,
       PASSWORD_HASHER,
     ],
@@ -107,11 +112,12 @@ export const accountProviders: Provider[] = [
       sessions: SessionRepository,
       verificationTokens: VerificationTokenRepository,
       apiKeys: ApiKeyRepository,
+      auditEvents: AuditEventRepository,
       uow: UnitOfWork,
       hasher: PasswordHasher,
     ) =>
       new DeleteAccount(
-        { users, memberships, organizations, sessions, verificationTokens, apiKeys, uow },
+        { users, memberships, organizations, sessions, verificationTokens, apiKeys, auditEvents, uow },
         { hasher },
         {},
       ),

@@ -36,6 +36,7 @@ function buildUseCase(env: TestEnv): DeleteAccount {
       verificationTokens: env.verificationTokens,
       apiKeys: env.apiKeys,
       uow: env.uow,
+      auditEvents: env.auditEvents,
     },
     { hasher: env.hasher },
     {},

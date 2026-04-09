@@ -41,7 +41,11 @@ async function setup() {
     role: 'owner',
   });
   const useCase = new UpdateOrganization(
-    { organizations: env.organizations, memberships: env.memberships },
+    {
+      organizations: env.organizations,
+      memberships: env.memberships,
+      auditEvents: env.auditEvents,
+    },
     {},
     {},
   );

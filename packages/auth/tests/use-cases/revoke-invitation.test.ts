@@ -42,7 +42,11 @@ async function setup(now = new Date('2026-04-07T12:00:00.000Z')) {
   await env.memberships.create({ userId: member.id, organizationId: org.id, role: 'member' });
 
   const useCase = new RevokeInvitation(
-    { memberships: env.memberships, verificationTokens: env.verificationTokens },
+    {
+      memberships: env.memberships,
+      verificationTokens: env.verificationTokens,
+      auditEvents: env.auditEvents,
+    },
     { clock: env.clock },
     {} as Record<string, never>,
   );

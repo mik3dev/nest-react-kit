@@ -4,6 +4,7 @@ import {
   TokenExpiredError,
   TokenNotFoundError,
   TokenRevokedError,
+  type AuditEventRepository,
   type Clock,
   type Id,
   type TokenGenerator,
@@ -16,6 +17,7 @@ export interface ConfirmEmailChangeRepos {
   users: UserRepository;
   verificationTokens: VerificationTokenRepository;
   uow: UnitOfWork;
+  auditEvents: AuditEventRepository;
 }
 
 export interface ConfirmEmailChangePorts {
@@ -63,12 +65,26 @@ export class ConfirmEmailChange {
     const userId = record.userId;
     const newEmail = record.email;
 
+    const existingUser = await this.repos.users.findById(userId);
+    const oldEmail = existingUser?.email ?? null;
+
     await this.repos.uow.run(async () => {
       await this.repos.users.update(userId, {
         email: newEmail,
         emailVerifiedAt: this.ports.clock.now(),
       });
       await this.repos.verificationTokens.consume(record.id);
+    });
+
+    await this.repos.auditEvents.create({
+      action: 'account.email_changed',
+      actorType: 'user',
+      actorId: userId,
+      organizationId: null,
+      targetType: 'user',
+      targetId: userId,
+      metadata: { oldEmail, newEmail },
+      ip: null,
     });
 
     return { userId, newEmail };

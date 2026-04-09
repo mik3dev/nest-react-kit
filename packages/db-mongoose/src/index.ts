@@ -6,4 +6,5 @@ export * from './repositories/mongoose-membership-repository.js';
 export * from './repositories/mongoose-session-repository.js';
 export * from './repositories/mongoose-api-key-repository.js';
 export * from './repositories/mongoose-verification-token-repository.js';
+export * from './repositories/mongoose-audit-event-repository.js';
 export * from './mongoose-unit-of-work.js';

@@ -14,6 +14,7 @@ import type {
   RequestEmailChangeDto,
   ResetPasswordDto,
   SwitchOrganizationDto,
+  TransferOwnershipDto,
   UpdateMemberRoleDto,
   UpdateProfileDto,
   VerifyEmailConfirmDto,
@@ -379,6 +380,19 @@ export async function revokeApiKey(
     `/organizations/${orgId}/api-keys/${keyId}`,
     {
       method: 'DELETE',
+    },
+  );
+}
+
+export async function transferOwnership(
+  orgId: string,
+  body: TransferOwnershipDto,
+): Promise<{ ok: true }> {
+  return apiFetch<{ ok: true }>(
+    `/organizations/${orgId}/transfer-ownership`,
+    {
+      method: 'POST',
+      body,
     },
   );
 }
