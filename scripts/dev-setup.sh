@@ -108,7 +108,6 @@ info "Aplicando schema Prisma a $DB_PATH"
 DATABASE_URL="$DB_URL" \
   pnpm --filter @repo/db-prisma exec prisma db push \
   --schema=./prisma/schema.prisma \
-  --skip-generate \
   --accept-data-loss \
   >/dev/null
 ok "Schema aplicado (tablas: User, Organization, Membership, Session, ApiKey, VerificationToken)"

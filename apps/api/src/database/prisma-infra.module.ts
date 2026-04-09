@@ -37,9 +37,7 @@ const providers: Provider[] = [
     provide: PRISMA_CLIENT,
     inject: [EnvService],
     useFactory: (env: EnvService) => {
-      const rawUrl = env.get('DATABASE_URL');
-      // Add connection_limit and socket_timeout for SQLite to allow longer operations.
-      const url = rawUrl ?? undefined;
+      const url = env.get('DATABASE_URL') ?? undefined;
       return new PrismaClient({
         datasources: url ? { db: { url } } : undefined,
         transactionOptions: { timeout: 30_000, maxWait: 30_000 },
