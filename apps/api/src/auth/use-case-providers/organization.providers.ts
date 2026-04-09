@@ -8,6 +8,7 @@ import {
   RemoveMember,
   SwitchCurrentOrganization,
   UpdateMemberRole,
+  UpdateOrganization,
   type EmailSender,
 } from '@repo/auth';
 import type {
@@ -157,5 +158,13 @@ export const organizationProviders: Provider[] = [
     inject: [MEMBERSHIP_REPOSITORY, USER_REPOSITORY],
     useFactory: (memberships: MembershipRepository, users: UserRepository) =>
       new ListOrganizationMembers({ memberships, users }, {}, {}),
+  },
+  {
+    provide: UpdateOrganization,
+    inject: [ORGANIZATION_REPOSITORY, MEMBERSHIP_REPOSITORY],
+    useFactory: (
+      organizations: OrganizationRepository,
+      memberships: MembershipRepository,
+    ) => new UpdateOrganization({ organizations, memberships }, {}, {}),
   },
 ];

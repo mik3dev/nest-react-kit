@@ -189,6 +189,58 @@ describe('Organization controllers — full flow', () => {
     });
   });
 
+  describe('PATCH /organizations/:id', () => {
+    it('allows owner to rename the org', async () => {
+      const response = await request(env.app.getHttpServer())
+        .patch(`/organizations/${orgId}`)
+        .set('Cookie', [owner.rawCookie])
+        .set('x-csrf-token', owner.csrfToken)
+        .send({ name: 'Acme Renamed' });
+      expect(response.status).toBe(200);
+      expect(response.body.organization.name).toBe('Acme Renamed');
+      expect(response.body.organization.slug).toBe('acme');
+    });
+
+    it('returns 400 for a name shorter than 2 chars', async () => {
+      const response = await request(env.app.getHttpServer())
+        .patch(`/organizations/${orgId}`)
+        .set('Cookie', [owner.rawCookie])
+        .set('x-csrf-token', owner.csrfToken)
+        .send({ name: 'X' });
+      expect(response.status).toBe(400);
+      expect(response.body.error).toBe('validation_failed');
+    });
+
+    it('returns 403 for non-member users', async () => {
+      const response = await request(env.app.getHttpServer())
+        .patch(`/organizations/${orgId}`)
+        .set('Cookie', [other.rawCookie])
+        .set('x-csrf-token', other.csrfToken)
+        .send({ name: 'Hacker Rename' });
+      expect(response.status).toBe(403);
+      expect(response.body.error).toBe('not_a_member');
+    });
+
+    it('returns 422 when trying to rename a personal org', async () => {
+      // Find the personal org for owner (created automatically on register)
+      const meResponse = await request(env.app.getHttpServer())
+        .get('/me')
+        .set('Cookie', [owner.rawCookie]);
+      const personalOrg = meResponse.body.organizations.find(
+        (o: { isPersonal: boolean }) => o.isPersonal,
+      );
+      expect(personalOrg).toBeDefined();
+
+      const response = await request(env.app.getHttpServer())
+        .patch(`/organizations/${personalOrg.id}`)
+        .set('Cookie', [owner.rawCookie])
+        .set('x-csrf-token', owner.csrfToken)
+        .send({ name: 'Renamed Personal' });
+      expect(response.status).toBe(422);
+      expect(response.body.error).toBe('cannot_modify_personal_organization');
+    });
+  });
+
   describe('POST /auth/invitations/accept — unknown token', () => {
     it('returns 410 token_not_found', async () => {
       const response = await request(env.app.getHttpServer())
