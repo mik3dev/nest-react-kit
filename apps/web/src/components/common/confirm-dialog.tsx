@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import { Button } from '../ui/button.js';
 import {
   Dialog,
@@ -18,6 +20,8 @@ interface ConfirmDialogProps {
   variant?: 'default' | 'danger';
   onConfirm: () => void | Promise<void>;
   isPending?: boolean;
+  /** Optional content rendered between the description and the footer buttons */
+  children?: ReactNode;
 }
 
 export function ConfirmDialog({
@@ -30,10 +34,10 @@ export function ConfirmDialog({
   variant = 'default',
   onConfirm,
   isPending = false,
+  children,
 }: ConfirmDialogProps) {
   const handleConfirm = async () => {
     await onConfirm();
-    onOpenChange(false);
   };
 
   return (
@@ -43,6 +47,7 @@ export function ConfirmDialog({
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
         <DialogDescription>{description}</DialogDescription>
+        {children}
         <DialogFooter>
           <Button
             variant="secondary"
