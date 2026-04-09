@@ -1,0 +1,264 @@
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { createMemoryRouter, RouterProvider } from 'react-router-dom';
+
+import { AppLayout } from '../src/routes/app-layout.js';
+import { DashboardPage } from '../src/routes/dashboard-page.js';
+import { SettingsOrganizationPage } from '../src/routes/settings-organization-page.js';
+import { SettingsApiKeysPage } from '../src/routes/settings-api-keys-page.js';
+import { createTestQueryClient } from '../src/test/test-query-client.js';
+import { ApiError } from '../src/lib/api-error.js';
+import * as authApi from '../src/features/auth/api.js';
+
+const FAKE_ME: authApi.MeResponse = {
+  user: {
+    id: 'u1',
+    email: 'owner@example.com',
+    name: 'Owner',
+    emailVerifiedAt: null,
+  },
+  currentOrganizationId: 'org1',
+  memberships: [{ id: 'm1', organizationId: 'org1', role: 'owner' }],
+  organizations: [{ id: 'org1', name: 'Test Org', slug: 'test-org', isPersonal: false }],
+};
+
+const FAKE_ORG_RESPONSE = {
+  organization: { id: 'org1', name: 'Test Org', slug: 'test-org' },
+  membership: {
+    id: 'm1',
+    userId: 'u1',
+    organizationId: 'org1',
+    role: 'owner' as const,
+    createdAt: '2026-04-01T00:00:00.000Z',
+  },
+};
+
+const FAKE_MEMBERS: authApi.MembersResponse = {
+  memberships: [
+    {
+      id: 'm1',
+      userId: 'u1',
+      organizationId: 'org1',
+      role: 'owner',
+      createdAt: '2026-04-01T00:00:00.000Z',
+    },
+    {
+      id: 'm2',
+      userId: 'u2',
+      organizationId: 'org1',
+      role: 'member',
+      createdAt: '2026-04-02T00:00:00.000Z',
+    },
+  ],
+};
+
+const FAKE_API_KEYS: authApi.ApiKeysResponse = {
+  apiKeys: [
+    {
+      id: 'k1',
+      name: 'Producción',
+      prefix: 'prod_abc',
+      scopes: ['api_keys:read'],
+      ipAllowlist: [],
+      expiresAt: null,
+      lastUsedAt: null,
+      revokedAt: null,
+      createdAt: '2026-04-01T00:00:00.000Z',
+    },
+    {
+      id: 'k2',
+      name: 'Revocada',
+      prefix: 'rev_xyz',
+      scopes: [],
+      ipAllowlist: [],
+      expiresAt: null,
+      lastUsedAt: null,
+      revokedAt: '2026-04-02T00:00:00.000Z',
+      createdAt: '2026-04-01T00:00:00.000Z',
+    },
+  ],
+};
+
+function renderAt(path: string) {
+  const client = createTestQueryClient();
+  const router = createMemoryRouter(
+    [
+      {
+        element: <AppLayout />,
+        children: [
+          { path: '/', element: <DashboardPage /> },
+          { path: '/settings/organization', element: <SettingsOrganizationPage /> },
+          { path: '/settings/api-keys', element: <SettingsApiKeysPage /> },
+        ],
+      },
+      { path: '/login', element: <div>Login placeholder</div> },
+    ],
+    { initialEntries: [path] },
+  );
+  return render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+}
+
+describe('SettingsOrganizationPage', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    vi.spyOn(authApi, 'fetchMe').mockResolvedValue(FAKE_ME);
+    vi.spyOn(authApi, 'fetchOrganization').mockResolvedValue(FAKE_ORG_RESPONSE);
+    vi.spyOn(authApi, 'listMembers').mockResolvedValue(FAKE_MEMBERS);
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  it('renders org name and current user role', async () => {
+    renderAt('/settings/organization');
+    await waitFor(() =>
+      expect(screen.getByText('Test Org')).toBeInTheDocument(),
+    );
+    // The membership.role from fetchOrganization response is shown in the org info card
+    expect(screen.getAllByText('owner').length).toBeGreaterThan(0);
+  });
+
+  it('lists 2 members', async () => {
+    renderAt('/settings/organization');
+    await waitFor(() =>
+      expect(screen.getByText('u1')).toBeInTheDocument(),
+    );
+    expect(screen.getByText('u2')).toBeInTheDocument();
+  });
+
+  it('invites a new member and calls inviteMember with email and role', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(authApi, 'inviteMember').mockResolvedValue({ ok: true });
+
+    renderAt('/settings/organization');
+    await waitFor(() =>
+      expect(screen.getByLabelText(/email/i)).toBeInTheDocument(),
+    );
+
+    await user.type(screen.getByLabelText(/email/i), 'new@example.com');
+    await user.click(screen.getByRole('button', { name: /invitar/i }));
+
+    await waitFor(() => {
+      const calls = vi.mocked(authApi.inviteMember).mock.calls;
+      expect(calls.length).toBeGreaterThan(0);
+      expect(calls[0]![0]).toBe('org1');
+      expect(calls[0]![1]).toMatchObject({ email: 'new@example.com', role: 'member' });
+    });
+
+    await waitFor(() =>
+      expect(screen.getByText(/invitación enviada/i)).toBeInTheDocument(),
+    );
+  });
+
+  it('shows error when removeMember fails with last_owner', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(authApi, 'removeMember').mockRejectedValue(
+      new ApiError(409, { error: 'cannot_remove_last_owner' }),
+    );
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    renderAt('/settings/organization');
+    await waitFor(() =>
+      expect(screen.getByText('u2')).toBeInTheDocument(),
+    );
+
+    const removerButtons = screen.getAllByRole('button', { name: /remover/i });
+    await user.click(removerButtons[0]!);
+
+    await waitFor(() =>
+      expect(
+        screen.getByText(/no puedes quitar al último owner/i),
+      ).toBeInTheDocument(),
+    );
+  });
+});
+
+describe('SettingsApiKeysPage', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    vi.spyOn(authApi, 'fetchMe').mockResolvedValue(FAKE_ME);
+    vi.spyOn(authApi, 'listApiKeys').mockResolvedValue(FAKE_API_KEYS);
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  it('lists active api keys and filters revoked ones', async () => {
+    renderAt('/settings/api-keys');
+    await waitFor(() =>
+      expect(screen.getByText('Producción')).toBeInTheDocument(),
+    );
+    expect(screen.queryByText('Revocada')).not.toBeInTheDocument();
+  });
+
+  it('creates a key and shows the plain key modal', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(authApi, 'createApiKey').mockResolvedValue({
+      apiKey: {
+        id: 'k3',
+        name: 'Nueva',
+        prefix: 'new_abc',
+        scopes: [],
+        ipAllowlist: [],
+        expiresAt: null,
+        createdAt: '2026-04-08T00:00:00.000Z',
+      },
+      plainKey: 'secret-plain-key-value',
+    });
+
+    renderAt('/settings/api-keys');
+    await waitFor(() =>
+      expect(screen.getByLabelText(/nombre/i)).toBeInTheDocument(),
+    );
+
+    await user.type(screen.getByLabelText(/nombre/i), 'Nueva');
+    await user.click(screen.getByRole('button', { name: /crear api key/i }));
+
+    await waitFor(() =>
+      expect(screen.getByText('secret-plain-key-value')).toBeInTheDocument(),
+    );
+    expect(screen.getByRole('button', { name: /entendido/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /entendido/i }));
+    await waitFor(() =>
+      expect(screen.queryByText('secret-plain-key-value')).not.toBeInTheDocument(),
+    );
+  });
+
+  it('revokes a key and calls revokeApiKey with orgId and keyId', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(authApi, 'revokeApiKey').mockResolvedValue({ ok: true });
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    renderAt('/settings/api-keys');
+    await waitFor(() =>
+      expect(screen.getByText('Producción')).toBeInTheDocument(),
+    );
+
+    await user.click(screen.getByRole('button', { name: /revocar/i }));
+
+    await waitFor(() => {
+      const calls = vi.mocked(authApi.revokeApiKey).mock.calls;
+      expect(calls.length).toBeGreaterThan(0);
+      expect(calls[0]![0]).toBe('org1');
+      expect(calls[0]![1]).toBe('k1');
+    });
+  });
+});
