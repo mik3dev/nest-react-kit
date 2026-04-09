@@ -98,3 +98,6 @@ export class CannotDeleteAccountLastOwnerError extends DomainError {
     super('User is the sole owner of one or more organizations');
   }
 }
+export class AlreadyOwnerError extends DomainError {
+  readonly code = 'already_owner';
+}
