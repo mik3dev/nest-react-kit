@@ -1,6 +1,7 @@
 import {
   NotAMemberError,
   OrganizationNotFoundError,
+  type AuditEventRepository,
   type Clock,
   type Id,
   type MembershipRepository,
@@ -17,6 +18,7 @@ export interface InviteToOrganizationRepos {
   organizations: OrganizationRepository;
   memberships: MembershipRepository;
   verificationTokens: VerificationTokenRepository;
+  auditEvents: AuditEventRepository;
 }
 
 export interface InviteToOrganizationPorts {
@@ -84,6 +86,17 @@ export class InviteToOrganization {
         input.role,
       )}</strong>. The invitation expires in ${this.config.ttlDays} days.</p><p><a href="${link}">${link}</a></p>`,
       text: `Hi,\n\nYou have been invited to join ${organization.name} on ${this.config.appName} as ${input.role}. The invitation expires in ${this.config.ttlDays} days.\n\n${link}\n`,
+    });
+
+    await this.repos.auditEvents.create({
+      action: 'member.invited',
+      actorType: 'user',
+      actorId: input.actorUserId,
+      organizationId: organization.id,
+      targetType: 'invitation',
+      targetId: null,
+      metadata: { email, role: input.role },
+      ip: null,
     });
   }
 }

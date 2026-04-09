@@ -45,7 +45,11 @@ async function setup() {
   });
 
   const useCase = new TransferOrganizationOwnership(
-    { memberships: env.memberships, organizations: env.organizations },
+    {
+      memberships: env.memberships,
+      organizations: env.organizations,
+      auditEvents: env.auditEvents,
+    },
     {},
     { uow: env.uow },
   );
@@ -141,7 +145,11 @@ describe('TransferOrganizationOwnership', () => {
       role: 'member',
     });
     const uc = new TransferOrganizationOwnership(
-      { memberships: env.memberships, organizations: env.organizations },
+      {
+        memberships: env.memberships,
+        organizations: env.organizations,
+        auditEvents: env.auditEvents,
+      },
       {},
       { uow: env.uow },
     );

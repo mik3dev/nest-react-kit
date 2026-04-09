@@ -24,7 +24,7 @@ async function setup() {
     role: 'member',
   });
   const useCase = new UpdateMemberRole(
-    { memberships: env.memberships },
+    { memberships: env.memberships, auditEvents: env.auditEvents },
     {},
     {},
   );

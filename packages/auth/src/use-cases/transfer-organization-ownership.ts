@@ -4,6 +4,7 @@ import {
   InsufficientPermissionsError,
   NotAMemberError,
   OrganizationNotFoundError,
+  type AuditEventRepository,
   type Id,
   type MembershipRepository,
   type OrganizationRepository,
@@ -21,6 +22,7 @@ export class TransferOrganizationOwnership {
     private readonly repos: {
       memberships: MembershipRepository;
       organizations: OrganizationRepository;
+      auditEvents: AuditEventRepository;
     },
     private readonly _ports: Record<string, never>,
     private readonly config: { uow: UnitOfWork },
@@ -48,6 +50,20 @@ export class TransferOrganizationOwnership {
 
       await this.repos.memberships.updateRole(target.id, 'owner');
       await this.repos.memberships.updateRole(actor.id, 'admin');
+
+      await this.repos.auditEvents.create({
+        action: 'organization.ownership_transferred',
+        actorType: 'user',
+        actorId: input.actorUserId,
+        organizationId: input.organizationId,
+        targetType: 'membership',
+        targetId: target.id,
+        metadata: {
+          fromMembershipId: actor.id,
+          toMembershipId: target.id,
+        },
+        ip: null,
+      });
     });
   }
 }

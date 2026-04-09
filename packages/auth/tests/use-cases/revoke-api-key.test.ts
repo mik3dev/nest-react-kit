@@ -26,7 +26,7 @@ async function setup() {
     expiresAt: null,
   });
   const useCase = new RevokeApiKey(
-    { memberships: env.memberships, apiKeys: env.apiKeys },
+    { memberships: env.memberships, apiKeys: env.apiKeys, auditEvents: env.auditEvents },
     {},
     {},
   );

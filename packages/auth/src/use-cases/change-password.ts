@@ -1,6 +1,7 @@
 import {
   InvalidCredentialsError,
   UserNotFoundError,
+  type AuditEventRepository,
   type Id,
   type PasswordHasher,
   type SessionRepository,
@@ -12,6 +13,7 @@ export interface ChangePasswordRepos {
   users: UserRepository;
   sessions: SessionRepository;
   uow: UnitOfWork;
+  auditEvents: AuditEventRepository;
 }
 
 export interface ChangePasswordPorts {
@@ -49,6 +51,17 @@ export class ChangePassword {
     await this.repos.uow.run(async () => {
       await this.repos.users.update(user.id, { hashedPassword });
       await this.repos.sessions.deleteAllForUser(user.id);
+    });
+
+    await this.repos.auditEvents.create({
+      action: 'account.password_changed',
+      actorType: 'user',
+      actorId: input.userId,
+      organizationId: null,
+      targetType: 'user',
+      targetId: input.userId,
+      metadata: {},
+      ip: null,
     });
   }
 }

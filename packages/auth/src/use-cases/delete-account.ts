@@ -3,6 +3,7 @@ import {
   InvalidCredentialsError,
   UserNotFoundError,
   type ApiKeyRepository,
+  type AuditEventRepository,
   type Id,
   type MembershipRepository,
   type OrganizationRepository,
@@ -21,6 +22,7 @@ export interface DeleteAccountRepos {
   verificationTokens: VerificationTokenRepository;
   apiKeys: ApiKeyRepository;
   uow: UnitOfWork;
+  auditEvents: AuditEventRepository;
 }
 
 export interface DeleteAccountPorts {
@@ -78,6 +80,18 @@ export class DeleteAccount {
 
     // Cascade deletions — all writes wrapped in a single atomic transaction
     await this.repos.uow.run(async () => {
+      // Audit event BEFORE user is deleted, within the same UoW
+      await this.repos.auditEvents.create({
+        action: 'account.deleted',
+        actorType: 'user',
+        actorId: user.id,
+        organizationId: null,
+        targetType: 'user',
+        targetId: user.id,
+        metadata: { email: user.email },
+        ip: null,
+      });
+
       await this.repos.apiKeys.deleteByCreatedByUserId(user.id);
       await this.repos.sessions.deleteAllForUser(user.id);
       await this.repos.verificationTokens.deleteAllForUser(user.id);

@@ -1,6 +1,7 @@
 import {
   CannotRemoveLastOwnerError,
   NotAMemberError,
+  type AuditEventRepository,
   type Id,
   type MembershipRepository,
   type Role,
@@ -8,6 +9,7 @@ import {
 
 export interface UpdateMemberRoleRepos {
   memberships: MembershipRepository;
+  auditEvents: AuditEventRepository;
 }
 
 export type UpdateMemberRolePorts = Record<string, never>;
@@ -48,6 +50,18 @@ export class UpdateMemberRole {
       if (ownerCount <= 1) throw new CannotRemoveLastOwnerError();
     }
 
+    const oldRole = target.role;
     await this.repos.memberships.updateRole(target.id, input.role);
+
+    await this.repos.auditEvents.create({
+      action: 'member.role_changed',
+      actorType: 'user',
+      actorId: input.actorUserId,
+      organizationId: input.organizationId,
+      targetType: 'membership',
+      targetId: target.id,
+      metadata: { membershipId: target.id, oldRole, newRole: input.role },
+      ip: null,
+    });
   }
 }

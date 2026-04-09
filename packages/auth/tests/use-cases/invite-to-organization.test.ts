@@ -38,6 +38,7 @@ async function setup() {
       organizations: env.organizations,
       memberships: env.memberships,
       verificationTokens: env.verificationTokens,
+      auditEvents: env.auditEvents,
     },
     { tokens: env.tokens, clock: env.clock, emailSender: env.emails },
     CONFIG,
