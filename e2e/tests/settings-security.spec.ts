@@ -10,7 +10,7 @@ test.describe('Settings — Security', () => {
 
     // At least the current session should appear
     await expect(
-      authenticatedPage.getByText('Actual'),
+      authenticatedPage.getByText('Sesión actual'),
     ).toBeVisible();
   });
 
