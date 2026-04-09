@@ -1,5 +1,8 @@
 # nest-react-kit
 
+[![CI](https://github.com/mik3dev/nest-react-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/mik3dev/nest-react-kit/actions/workflows/ci.yml)
+[![E2E](https://github.com/mik3dev/nest-react-kit/actions/workflows/e2e.yml/badge.svg)](https://github.com/mik3dev/nest-react-kit/actions/workflows/e2e.yml)
+
 Fullstack monorepo boilerplate with **NestJS** (backend), **React + Vite** (frontend), and framework-agnostic domain packages. Includes a complete auth & user management system with organizations, memberships, API keys, invitations, and audit logging.
 
 Supports **Prisma** (SQLite, PostgreSQL, MySQL) and **Mongoose** (MongoDB) as interchangeable database drivers — choose one via config, both pass the same contract test suite.
