@@ -64,6 +64,27 @@ const FAKE_MEMBERS: authApi.MembersResponse = {
   ],
 };
 
+const FAKE_INVITATIONS: authApi.PendingInvitationsResponse = {
+  invitations: [
+    {
+      id: 'inv1',
+      email: 'alice@invited.com',
+      role: 'admin',
+      inviterUserId: 'u1',
+      expiresAt: new Date(Date.now() + 6 * 86_400_000).toISOString(),
+      createdAt: new Date().toISOString(),
+    },
+    {
+      id: 'inv2',
+      email: 'bob@invited.com',
+      role: 'member',
+      inviterUserId: 'u1',
+      expiresAt: new Date(Date.now() + 3 * 86_400_000).toISOString(),
+      createdAt: new Date().toISOString(),
+    },
+  ],
+};
+
 const FAKE_API_KEYS: authApi.ApiKeysResponse = {
   apiKeys: [
     {
@@ -120,6 +141,7 @@ describe('SettingsOrganizationPage', () => {
     vi.spyOn(authApi, 'fetchMe').mockResolvedValue(FAKE_ME);
     vi.spyOn(authApi, 'fetchOrganization').mockResolvedValue(FAKE_ORG_RESPONSE);
     vi.spyOn(authApi, 'listMembers').mockResolvedValue(FAKE_MEMBERS);
+    vi.spyOn(authApi, 'listPendingInvitations').mockResolvedValue(FAKE_INVITATIONS);
   });
 
   afterEach(() => {
@@ -231,6 +253,79 @@ describe('SettingsOrganizationPage', () => {
     // Admin should see read-only, no input, no save button
     expect(screen.queryByDisplayValue('Test Org')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /guardar/i })).not.toBeInTheDocument();
+  });
+
+  it('renders pending invitations list with email and role', async () => {
+    renderAt('/settings/organization');
+    await waitFor(() =>
+      expect(screen.getByText('alice@invited.com')).toBeInTheDocument(),
+    );
+    expect(screen.getByText('bob@invited.com')).toBeInTheDocument();
+    // role labels
+    expect(screen.getAllByText('admin').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('member').length).toBeGreaterThan(0);
+  });
+
+  it('shows empty state when no pending invitations', async () => {
+    vi.spyOn(authApi, 'listPendingInvitations').mockResolvedValue({ invitations: [] });
+    renderAt('/settings/organization');
+    await waitFor(() =>
+      expect(screen.getByText(/no hay invitaciones pendientes/i)).toBeInTheDocument(),
+    );
+  });
+
+  it('revoking invitation opens ConfirmDialog, confirm calls revokeInvitation', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(authApi, 'revokeInvitation').mockResolvedValue({ ok: true });
+
+    renderAt('/settings/organization');
+    await waitFor(() =>
+      expect(screen.getByText('alice@invited.com')).toBeInTheDocument(),
+    );
+
+    // Click the first Revocar button (for alice)
+    const revocarButtons = screen.getAllByRole('button', { name: /revocar/i });
+    await user.click(revocarButtons[0]!);
+
+    // Dialog should appear
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog).toBeInTheDocument();
+
+    // Confirm
+    const confirmBtn = dialog.querySelector('button[class*="danger"]') ??
+      screen.getAllByRole('button', { name: /revocar/i }).find(
+        (btn) => btn.closest('[role="alertdialog"]'),
+      );
+    if (!confirmBtn) throw new Error('confirm button not found in dialog');
+    await user.click(confirmBtn);
+
+    await waitFor(() => {
+      const calls = vi.mocked(authApi.revokeInvitation).mock.calls;
+      expect(calls.length).toBeGreaterThan(0);
+      expect(calls[0]![0]).toBe('org1');
+      expect(calls[0]![1]).toBe('inv1');
+    });
+  });
+
+  it('inviteMember success invalidates INVITATIONS_QUERY_KEY (listPendingInvitations called again)', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(authApi, 'inviteMember').mockResolvedValue({ ok: true });
+    const listSpy = vi.spyOn(authApi, 'listPendingInvitations').mockResolvedValue(FAKE_INVITATIONS);
+
+    renderAt('/settings/organization');
+    await waitFor(() =>
+      expect(screen.getByLabelText(/email/i)).toBeInTheDocument(),
+    );
+
+    const callsBefore = listSpy.mock.calls.length;
+
+    await user.type(screen.getByLabelText(/email/i), 'new@example.com');
+    await user.click(screen.getByRole('button', { name: /invitar/i }));
+
+    await waitFor(() => {
+      // After invite success, INVITATIONS_QUERY_KEY is invalidated → refetch
+      expect(listSpy.mock.calls.length).toBeGreaterThan(callsBefore);
+    });
   });
 
   it('shows error when removeMember fails with last_owner', async () => {

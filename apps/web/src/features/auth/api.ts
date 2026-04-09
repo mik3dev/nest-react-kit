@@ -298,6 +298,37 @@ export async function inviteMember(
   });
 }
 
+export interface PendingInvitationListItem {
+  id: string;
+  email: string;
+  role: 'owner' | 'admin' | 'member';
+  inviterUserId: string;
+  expiresAt: string;
+  createdAt: string;
+}
+
+export interface PendingInvitationsResponse {
+  invitations: PendingInvitationListItem[];
+}
+
+export async function listPendingInvitations(
+  orgId: string,
+): Promise<PendingInvitationsResponse> {
+  return apiFetch<PendingInvitationsResponse>(
+    `/organizations/${orgId}/invitations`,
+  );
+}
+
+export async function revokeInvitation(
+  orgId: string,
+  invitationId: string,
+): Promise<{ ok: true }> {
+  return apiFetch<{ ok: true }>(
+    `/organizations/${orgId}/invitations/${invitationId}`,
+    { method: 'DELETE' },
+  );
+}
+
 export async function listApiKeys(orgId: string): Promise<ApiKeysResponse> {
   return apiFetch<ApiKeysResponse>(`/organizations/${orgId}/api-keys`);
 }

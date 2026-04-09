@@ -32,15 +32,26 @@ import {
   useInviteMember,
   useMembers,
   useOrganization,
+  usePendingInvitations,
   useRemoveMember,
+  useRevokeInvitation,
   useUpdateMemberRole,
   useUpdateOrganization,
 } from '../features/auth/hooks.js';
 import { errorMessage } from '../lib/error-messages.js';
-import type { MemberListItem } from '../features/auth/api.js';
+import type { MemberListItem, PendingInvitationListItem } from '../features/auth/api.js';
 
 type InviteFormValues = CreateInvitationDto;
 type RenameFormValues = UpdateOrganizationDto;
+
+function formatRelativeDate(dateString: string): string {
+  const date = new Date(dateString);
+  const now = new Date();
+  const diffDays = Math.ceil((date.getTime() - now.getTime()) / 86_400_000);
+  if (diffDays <= 0) return 'expirada';
+  if (diffDays === 1) return 'en 1 día';
+  return `en ${diffDays} días`;
+}
 
 function OrgRenameForm({ orgId, currentName }: { orgId: string; currentName: string }) {
   const [saveSuccess, setSaveSuccess] = useState(false);
@@ -116,12 +127,15 @@ export function SettingsOrganizationPage() {
 
   const orgQuery = useOrganization(orgId);
   const membersQuery = useMembers(orgId);
+  const invitationsQuery = usePendingInvitations(orgId);
   const updateRoleMutation = useUpdateMemberRole(orgId);
   const removeMemberMutation = useRemoveMember(orgId);
   const inviteMutation = useInviteMember(orgId);
+  const revokeInvitationMutation = useRevokeInvitation(orgId);
 
   const [inviteSuccess, setInviteSuccess] = useState(false);
   const [pendingRemove, setPendingRemove] = useState<MemberListItem | null>(null);
+  const [pendingRevokeInvitation, setPendingRevokeInvitation] = useState<PendingInvitationListItem | null>(null);
 
   const {
     register,
@@ -155,6 +169,13 @@ export function SettingsOrganizationPage() {
     removeMemberMutation.mutate(pendingRemove.id);
   };
 
+  const handleRevokeInvitation = () => {
+    if (!pendingRevokeInvitation) return;
+    revokeInvitationMutation.mutate(pendingRevokeInvitation.id, {
+      onSuccess: () => setPendingRevokeInvitation(null),
+    });
+  };
+
   const orgName = orgQuery.data?.organization.name ?? 'la organización';
   const isPersonal = orgQuery.data?.organization.isPersonal ?? true;
   const canEdit = isOwner && !isPersonal;
@@ -182,6 +203,22 @@ export function SettingsOrganizationPage() {
         variant="danger"
         onConfirm={handleRemove}
         isPending={removeMemberMutation.isPending}
+      />
+
+      {/* Confirm revoke invitation dialog */}
+      <ConfirmDialog
+        open={pendingRevokeInvitation !== null}
+        onOpenChange={(open) => { if (!open) setPendingRevokeInvitation(null); }}
+        title="Revocar invitación"
+        description={
+          pendingRevokeInvitation
+            ? `La invitación a ${pendingRevokeInvitation.email} dejará de ser válida. El enlace enviado ya no funcionará.`
+            : ''
+        }
+        confirmLabel="Revocar"
+        variant="danger"
+        onConfirm={handleRevokeInvitation}
+        isPending={revokeInvitationMutation.isPending}
       />
 
       {/* Card 1: Tu organización */}
@@ -322,7 +359,62 @@ export function SettingsOrganizationPage() {
         </CardContent>
       </Card>
 
-      {/* Card 3: Invitar miembro */}
+      {/* Card 3: Invitaciones pendientes */}
+      {(currentMembership?.role === 'owner' || currentMembership?.role === 'admin') ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Invitaciones pendientes</CardTitle>
+            <CardDescription>
+              Invitaciones enviadas que aún no han sido aceptadas.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {invitationsQuery.isPending ? (
+              <p className="text-sm text-neutral-500">Cargando…</p>
+            ) : invitationsQuery.isError ? (
+              <Alert variant="danger">
+                <AlertDescription>{errorMessage(invitationsQuery.error)}</AlertDescription>
+              </Alert>
+            ) : invitationsQuery.data?.invitations.length === 0 ? (
+              <p className="text-sm text-neutral-500">No hay invitaciones pendientes.</p>
+            ) : (
+              <ul className="space-y-2">
+                {invitationsQuery.data?.invitations.map((inv) => (
+                  <li
+                    key={inv.id}
+                    className="flex items-center justify-between gap-4 rounded-md border border-neutral-200 p-3"
+                  >
+                    <div className="flex-1 text-sm">
+                      <span className="font-medium text-neutral-900">{inv.email}</span>
+                      <span className="ml-2 text-xs text-neutral-500">{inv.role}</span>
+                      <span className="ml-2 text-xs text-neutral-400">
+                        expira {formatRelativeDate(inv.expiresAt)}
+                      </span>
+                    </div>
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      disabled={revokeInvitationMutation.isPending}
+                      onClick={() => setPendingRevokeInvitation(inv)}
+                    >
+                      Revocar
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {revokeInvitationMutation.isError ? (
+              <Alert variant="danger" className="mt-3">
+                <AlertDescription>
+                  {errorMessage(revokeInvitationMutation.error)}
+                </AlertDescription>
+              </Alert>
+            ) : null}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {/* Card 4: Invitar miembro */}
       <Card>
         <CardHeader>
           <CardTitle>Invitar miembro</CardTitle>
