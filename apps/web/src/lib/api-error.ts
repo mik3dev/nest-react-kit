@@ -1,6 +1,6 @@
 export interface ApiErrorBody {
   error: string;
-  details?: Array<{ path: string; message: string }>;
+  details?: Array<{ path: string; message: string }> | Record<string, unknown>;
   [key: string]: unknown;
 }
 
