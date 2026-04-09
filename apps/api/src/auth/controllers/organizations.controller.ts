@@ -13,10 +13,11 @@ import {
 import {
   CreateOrganization,
   GetOrganization,
+  TransferOrganizationOwnership,
   UpdateOrganization,
   type Principal,
 } from '@repo/auth';
-import { CreateOrganizationDto, UpdateOrganizationDto } from '@repo/shared';
+import { CreateOrganizationDto, TransferOwnershipDto, UpdateOrganizationDto } from '@repo/shared';
 
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
 import { CurrentPrincipal } from '../decorators/current-principal.decorator.js';
@@ -36,6 +37,7 @@ export class OrganizationsController {
     private readonly createOrganization: CreateOrganization,
     private readonly getOrganization: GetOrganization,
     private readonly updateOrganization: UpdateOrganization,
+    private readonly transferOrganizationOwnership: TransferOrganizationOwnership,
   ) {}
 
   @Post()
@@ -112,5 +114,22 @@ export class OrganizationsController {
         role: membership.role,
       },
     };
+  }
+
+  @Post(':id/transfer-ownership')
+  @HttpCode(200)
+  @RequireScope('organization:write')
+  async transferOwnership(
+    @CurrentPrincipal() principal: Principal | undefined,
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(TransferOwnershipDto)) body: TransferOwnershipDto,
+  ) {
+    const userId = requireUserId(principal);
+    await this.transferOrganizationOwnership.execute({
+      actorUserId: userId,
+      organizationId: id,
+      targetMembershipId: body.membershipId,
+    });
+    return { ok: true };
   }
 }

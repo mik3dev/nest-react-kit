@@ -6,6 +6,7 @@ import {
   ListOrganizationMembers,
   RemoveMember,
   SwitchCurrentOrganization,
+  TransferOrganizationOwnership,
   UpdateMemberRole,
   UpdateOrganization,
 } from '@repo/auth';
@@ -130,5 +131,19 @@ export const organizationProviders: Provider[] = [
       organizations: OrganizationRepository,
       memberships: MembershipRepository,
     ) => new UpdateOrganization({ organizations, memberships }, {}, {}),
+  },
+  {
+    provide: TransferOrganizationOwnership,
+    inject: [MEMBERSHIP_REPOSITORY, ORGANIZATION_REPOSITORY, UNIT_OF_WORK],
+    useFactory: (
+      memberships: MembershipRepository,
+      organizations: OrganizationRepository,
+      uow: UnitOfWork,
+    ) =>
+      new TransferOrganizationOwnership(
+        { memberships, organizations },
+        {},
+        { uow },
+      ),
   },
 ];
