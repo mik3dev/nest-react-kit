@@ -88,7 +88,7 @@ describe('App smoke test', () => {
     });
     renderApp('/');
     expect(
-      await screen.findByRole('heading', { name: /welcome, miguel/i }),
+      await screen.findByRole('heading', { name: /hola, miguel/i }),
     ).toBeInTheDocument();
   });
 });
