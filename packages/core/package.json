@@ -18,11 +18,11 @@
   },
   "dependencies": {
     "ulid": "^2.4.0",
-    "zod": "^3.23.8"
+    "zod": "^4.3.6"
   },
   "devDependencies": {
-    "@vitest/coverage-v8": "^2.1.8",
-    "typescript": "^5.6.3",
-    "vitest": "^2.1.8"
+    "@vitest/coverage-v8": "^2.1.9",
+    "typescript": "^5.9.3",
+    "vitest": "^2.1.9"
   }
 }
