@@ -29,6 +29,7 @@ export default defineConfig({
       cwd: ROOT,
       env: {
         EMAIL_DRIVER: 'file',
+        NODE_ENV: 'test',
       },
     },
     {
