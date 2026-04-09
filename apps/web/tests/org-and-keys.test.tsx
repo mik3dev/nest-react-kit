@@ -170,6 +170,69 @@ describe('SettingsOrganizationPage', () => {
     );
   });
 
+  it('owner renames org — calls updateOrganization and clears dirty state', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(authApi, 'updateOrganization').mockResolvedValue({
+      organization: { id: 'org1', name: 'New Name', slug: 'test-org', isPersonal: false },
+    });
+
+    renderAt('/settings/organization');
+    const input = await screen.findByDisplayValue('Test Org');
+
+    await user.clear(input);
+    await user.type(input, 'New Name');
+    await user.click(screen.getByRole('button', { name: /guardar/i }));
+
+    await waitFor(() => {
+      const calls = vi.mocked(authApi.updateOrganization).mock.calls;
+      expect(calls.length).toBeGreaterThan(0);
+      expect(calls[0]![0]).toBe('org1');
+      expect(calls[0]![1]).toMatchObject({ name: 'New Name' });
+    });
+
+    await waitFor(() =>
+      expect(screen.getByText(/organización actualizada/i)).toBeInTheDocument(),
+    );
+  });
+
+  it('personal org renders read-only (no rename form)', async () => {
+    const personalOrgResponse: authApi.OrganizationResponse = {
+      ...FAKE_ORG_RESPONSE,
+      organization: { ...FAKE_ORG_RESPONSE.organization, isPersonal: true },
+    };
+    vi.spyOn(authApi, 'fetchOrganization').mockResolvedValue(personalOrgResponse);
+
+    renderAt('/settings/organization');
+    await waitFor(() =>
+      expect(screen.getByText('Test Org')).toBeInTheDocument(),
+    );
+    // Should not have an editable input for the org name
+    expect(screen.queryByDisplayValue('Test Org')).not.toBeInTheDocument();
+    // Should not have a save button
+    expect(screen.queryByRole('button', { name: /guardar/i })).not.toBeInTheDocument();
+  });
+
+  it('admin role renders org card as read-only (no rename form)', async () => {
+    const adminMe: authApi.MeResponse = {
+      ...FAKE_ME,
+      memberships: [{ id: 'm2', organizationId: 'org1', role: 'admin' }],
+    };
+    const adminOrgResponse: authApi.OrganizationResponse = {
+      ...FAKE_ORG_RESPONSE,
+      membership: { ...FAKE_ORG_RESPONSE.membership, id: 'm2', role: 'admin' },
+    };
+    vi.spyOn(authApi, 'fetchMe').mockResolvedValue(adminMe);
+    vi.spyOn(authApi, 'fetchOrganization').mockResolvedValue(adminOrgResponse);
+
+    renderAt('/settings/organization');
+    await waitFor(() =>
+      expect(screen.getByText('Test Org')).toBeInTheDocument(),
+    );
+    // Admin should see read-only, no input, no save button
+    expect(screen.queryByDisplayValue('Test Org')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /guardar/i })).not.toBeInTheDocument();
+  });
+
   it('shows error when removeMember fails with last_owner', async () => {
     const user = userEvent.setup();
     vi.spyOn(authApi, 'removeMember').mockRejectedValue(
