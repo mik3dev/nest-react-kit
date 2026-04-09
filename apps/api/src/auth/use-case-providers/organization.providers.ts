@@ -154,8 +154,8 @@ export const organizationProviders: Provider[] = [
   },
   {
     provide: ListOrganizationMembers,
-    inject: [MEMBERSHIP_REPOSITORY],
-    useFactory: (memberships: MembershipRepository) =>
-      new ListOrganizationMembers({ memberships }, {}, {}),
+    inject: [MEMBERSHIP_REPOSITORY, USER_REPOSITORY],
+    useFactory: (memberships: MembershipRepository, users: UserRepository) =>
+      new ListOrganizationMembers({ memberships, users }, {}, {}),
   },
 ];

@@ -156,13 +156,18 @@ describe('Organization controllers — full flow', () => {
   });
 
   describe('GET /organizations/:id/members', () => {
-    it('lists the members for the owner', async () => {
+    it('lists the members for the owner with email and name', async () => {
       const response = await request(env.app.getHttpServer())
         .get(`/organizations/${orgId}/members`)
         .set('Cookie', [owner.rawCookie]);
       expect(response.status).toBe(200);
-      expect(Array.isArray(response.body.memberships)).toBe(true);
-      expect(response.body.memberships.length).toBeGreaterThanOrEqual(1);
+      expect(Array.isArray(response.body.members)).toBe(true);
+      expect(response.body.members.length).toBeGreaterThanOrEqual(1);
+      const member = response.body.members[0];
+      expect(member).toHaveProperty('email');
+      expect(member).toHaveProperty('name');
+      expect(member).toHaveProperty('role');
+      expect(member).not.toHaveProperty('organizationId');
     });
   });
 
