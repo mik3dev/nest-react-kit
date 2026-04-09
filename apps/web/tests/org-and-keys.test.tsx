@@ -240,14 +240,16 @@ describe('SettingsApiKeysPage', () => {
     await user.type(screen.getByLabelText(/nombre/i), 'Nueva');
     await user.click(screen.getByRole('button', { name: /crear api key/i }));
 
+    // Dialog should show the plain key in a readonly input
     await waitFor(() =>
-      expect(screen.getByText('secret-plain-key-value')).toBeInTheDocument(),
+      expect(screen.getByRole('dialog')).toBeInTheDocument(),
     );
+    expect(screen.getByDisplayValue('secret-plain-key-value')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /entendido/i })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /entendido/i }));
     await waitFor(() =>
-      expect(screen.queryByText('secret-plain-key-value')).not.toBeInTheDocument(),
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     );
   });
 

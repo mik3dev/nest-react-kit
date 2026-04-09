@@ -15,6 +15,14 @@ import { Input } from '../components/ui/input.js';
 import { Label } from '../components/ui/label.js';
 import { ConfirmDialog } from '../components/common/confirm-dialog.js';
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '../components/ui/dialog.js';
+import {
   useApiKeys,
   useCurrentUser,
   useIssueApiKey,
@@ -91,39 +99,41 @@ export function SettingsApiKeysPage() {
         </p>
       </div>
 
-      {/* Plain key reveal */}
-      {plainKey ? (
-        <div className="rounded-lg border border-brand-200 bg-brand-50 p-4 space-y-3">
-          <p className="text-sm font-semibold text-brand-800">
-            Nueva API key creada
-          </p>
-          <Alert variant="danger">
-            <AlertDescription>
-              Esta es la única vez que verás esta clave. Guárdala en un lugar seguro.
-            </AlertDescription>
-          </Alert>
-          <div className="rounded-md bg-white border border-neutral-200 px-3 py-2 font-mono text-sm text-neutral-900 break-all">
-            {plainKey}
-          </div>
-          <div className="flex gap-2">
+      {/* Plain key reveal dialog */}
+      <Dialog open={!!plainKey} onOpenChange={(open) => { if (!open) setPlainKey(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Guarda tu nueva API key</DialogTitle>
+          </DialogHeader>
+          <DialogDescription asChild>
+            <div className="px-6 pb-0 space-y-3">
+              <Alert variant="danger">
+                <AlertDescription>
+                  Esta es la única vez que verás esta clave. Guárdala en un lugar seguro.
+                </AlertDescription>
+              </Alert>
+              <Input
+                readOnly
+                value={plainKey ?? ''}
+                className="font-mono text-sm"
+              />
+            </div>
+          </DialogDescription>
+          <DialogFooter>
             <Button
               variant="secondary"
-              size="sm"
               onClick={() => {
-                void navigator.clipboard.writeText(plainKey);
+                void navigator.clipboard.writeText(plainKey ?? '');
               }}
             >
               Copiar
             </Button>
-            <Button
-              size="sm"
-              onClick={() => setPlainKey(null)}
-            >
+            <Button onClick={() => setPlainKey(null)}>
               Entendido
             </Button>
-          </div>
-        </div>
-      ) : null}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Confirm revoke dialog */}
       <ConfirmDialog
