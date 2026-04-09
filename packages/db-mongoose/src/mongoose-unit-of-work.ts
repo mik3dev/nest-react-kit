@@ -1,27 +1,40 @@
-import type { Connection } from 'mongoose';
+import { AsyncLocalStorage } from 'node:async_hooks';
+import type { ClientSession, Connection } from 'mongoose';
 
 import type { TransactionContext, UnitOfWork } from '@repo/core';
 
 /**
- * Wraps `session.withTransaction` with the domain `UnitOfWork` contract.
+ * Real transactional UnitOfWork for Mongoose using AsyncLocalStorage (ALS)
+ * to propagate the ClientSession to all repositories transparently.
  *
- * Note: repositories instantiated against the base connection will NOT
- * automatically run inside this session. Cross-repo transactional
- * propagation requires repositories to accept a `ClientSession` at call
- * time — that refactor is deferred until `apps/api` wires the use cases.
- * The contract tested here is: the work callback runs, returns its result,
- * and thrown errors propagate.
+ * Uses `session.withTransaction` for automatic retry on transient errors.
+ * Requires a MongoDB replica set (or mongos) — standalone Mongo does not
+ * support multi-document transactions. In tests, use MongoMemoryReplSet.
+ *
+ * Nested uow.run: REQUIRED/join semantics — if ALS already holds a session
+ * the inner run executes the callback directly without starting a new tx.
  */
 export class MongooseUnitOfWork implements UnitOfWork {
-  constructor(private readonly connection: Connection) {}
+  constructor(
+    private readonly connection: Connection,
+    private readonly als: AsyncLocalStorage<ClientSession>,
+  ) {}
 
   async run<T>(work: (ctx: TransactionContext) => Promise<T>): Promise<T> {
+    // REQUIRED / join semantics: if already inside a transaction, reuse it.
+    const existing = this.als.getStore();
+    if (existing !== undefined) {
+      return work({ _tag: 'TransactionContext' });
+    }
+
     const session = await this.connection.startSession();
     try {
       let captured: T | undefined;
       let captureSet = false;
       await session.withTransaction(async () => {
-        captured = await work({ _tag: 'TransactionContext' });
+        captured = await this.als.run(session, async () =>
+          work({ _tag: 'TransactionContext' }),
+        );
         captureSet = true;
       });
       if (!captureSet) {

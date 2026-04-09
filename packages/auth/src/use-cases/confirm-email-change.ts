@@ -7,6 +7,7 @@ import {
   type Clock,
   type Id,
   type TokenGenerator,
+  type UnitOfWork,
   type UserRepository,
   type VerificationTokenRepository,
 } from '@repo/core';
@@ -14,6 +15,7 @@ import {
 export interface ConfirmEmailChangeRepos {
   users: UserRepository;
   verificationTokens: VerificationTokenRepository;
+  uow: UnitOfWork;
 }
 
 export interface ConfirmEmailChangePorts {
@@ -58,12 +60,17 @@ export class ConfirmEmailChange {
       throw new EmailAlreadyInUseError();
     }
 
-    await this.repos.users.update(record.userId, {
-      email: record.email,
-      emailVerifiedAt: this.ports.clock.now(),
-    });
-    await this.repos.verificationTokens.consume(record.id);
+    const userId = record.userId;
+    const newEmail = record.email;
 
-    return { userId: record.userId, newEmail: record.email };
+    await this.repos.uow.run(async () => {
+      await this.repos.users.update(userId, {
+        email: newEmail,
+        emailVerifiedAt: this.ports.clock.now(),
+      });
+      await this.repos.verificationTokens.consume(record.id);
+    });
+
+    return { userId, newEmail };
   }
 }

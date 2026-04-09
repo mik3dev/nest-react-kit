@@ -116,14 +116,15 @@ export const identityProviders: Provider[] = [
   },
   {
     provide: ChangePassword,
-    inject: [USER_REPOSITORY, SESSION_REPOSITORY, PASSWORD_HASHER],
+    inject: [USER_REPOSITORY, SESSION_REPOSITORY, UNIT_OF_WORK, PASSWORD_HASHER],
     useFactory: (
       users: UserRepository,
       sessions: SessionRepository,
+      uow: UnitOfWork,
       hasher: PasswordHasher,
     ) =>
       new ChangePassword(
-        { users, sessions },
+        { users, sessions, uow },
         { hasher },
         {},
       ),

@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 import { PrismaClient } from '@prisma/client';
 
+import { prismaTransactionAls } from '../../src/als.js';
 import { resetDatabase } from './reset-database.js';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
@@ -22,6 +23,9 @@ export interface PrismaTestEnv {
  * Prisma schema into it. Must be awaited once per test file (typically
  * in beforeAll). The returned `reset` should be called in beforeEach,
  * and `teardown` in afterAll.
+ *
+ * The `prismaTransactionAls` singleton is exported by the package and
+ * shared between repos and PrismaUnitOfWork.
  */
 export async function buildPrismaTestEnv(): Promise<PrismaTestEnv> {
   const dir = mkdtempSync(join(tmpdir(), 'nrk-prisma-'));
@@ -49,3 +53,5 @@ export async function buildPrismaTestEnv(): Promise<PrismaTestEnv> {
     },
   };
 }
+
+export { prismaTransactionAls };

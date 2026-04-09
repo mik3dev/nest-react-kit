@@ -14,6 +14,7 @@ import {
   MongooseUnitOfWork,
   MongooseUserRepository,
   MongooseVerificationTokenRepository,
+  mongooseSessionAls,
 } from '@repo/db-mongoose';
 
 import { EnvService } from '../config/env.service.js';
@@ -47,43 +48,43 @@ const providers: Provider[] = [
     provide: USER_REPOSITORY,
     inject: [MONGOOSE_CONNECTION],
     useFactory: (connection: Connection) =>
-      new MongooseUserRepository(connection),
+      new MongooseUserRepository(connection, mongooseSessionAls),
   },
   {
     provide: ORGANIZATION_REPOSITORY,
     inject: [MONGOOSE_CONNECTION],
     useFactory: (connection: Connection) =>
-      new MongooseOrganizationRepository(connection),
+      new MongooseOrganizationRepository(connection, mongooseSessionAls),
   },
   {
     provide: MEMBERSHIP_REPOSITORY,
     inject: [MONGOOSE_CONNECTION],
     useFactory: (connection: Connection) =>
-      new MongooseMembershipRepository(connection),
+      new MongooseMembershipRepository(connection, mongooseSessionAls),
   },
   {
     provide: SESSION_REPOSITORY,
     inject: [MONGOOSE_CONNECTION],
     useFactory: (connection: Connection) =>
-      new MongooseSessionRepository(connection),
+      new MongooseSessionRepository(connection, mongooseSessionAls),
   },
   {
     provide: API_KEY_REPOSITORY,
     inject: [MONGOOSE_CONNECTION],
     useFactory: (connection: Connection) =>
-      new MongooseApiKeyRepository(connection),
+      new MongooseApiKeyRepository(connection, mongooseSessionAls),
   },
   {
     provide: VERIFICATION_TOKEN_REPOSITORY,
     inject: [MONGOOSE_CONNECTION],
     useFactory: (connection: Connection) =>
-      new MongooseVerificationTokenRepository(connection),
+      new MongooseVerificationTokenRepository(connection, mongooseSessionAls),
   },
   {
     provide: UNIT_OF_WORK,
     inject: [MONGOOSE_CONNECTION],
     useFactory: (connection: Connection) =>
-      new MongooseUnitOfWork(connection),
+      new MongooseUnitOfWork(connection, mongooseSessionAls),
   },
 ];
 

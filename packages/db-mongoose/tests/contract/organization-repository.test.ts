@@ -1,6 +1,6 @@
 import { describeOrganizationRepositoryContract } from '@repo/core/testing';
 
-import { buildMongooseTestEnv } from '../helpers/build-mongoose-test-env.js';
+import { buildMongooseTestEnv, mongooseSessionAls } from '../helpers/build-mongoose-test-env.js';
 import { MongooseOrganizationRepository } from '../../src/repositories/mongoose-organization-repository.js';
 
 describeOrganizationRepositoryContract(
@@ -8,7 +8,7 @@ describeOrganizationRepositoryContract(
   async () => {
     const env = await buildMongooseTestEnv();
     return {
-      organizations: new MongooseOrganizationRepository(env.connection),
+      organizations: new MongooseOrganizationRepository(env.connection, mongooseSessionAls),
       reset: env.reset,
       teardown: env.teardown,
     };

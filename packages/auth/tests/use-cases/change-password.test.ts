@@ -45,7 +45,7 @@ async function setup(): Promise<{
     expiresAt: new Date(env.clock.now().getTime() + 86_400_000),
   });
   const useCase = new ChangePassword(
-    { users: env.users, sessions: env.sessions },
+    { users: env.users, sessions: env.sessions, uow: env.uow },
     { hasher: env.hasher },
     {},
   );

@@ -5,6 +5,7 @@ import {
   UserNotFoundError,
   type Clock,
   type TokenGenerator,
+  type UnitOfWork,
   type UserRepository,
   type VerificationTokenRepository,
 } from '@repo/core';
@@ -13,6 +14,7 @@ import type { EmailSender } from '../ports/email-sender.js';
 export interface ConfirmEmailVerificationRepos {
   users: UserRepository;
   verificationTokens: VerificationTokenRepository;
+  uow: UnitOfWork;
 }
 
 export interface ConfirmEmailVerificationPorts {
@@ -52,10 +54,12 @@ export class ConfirmEmailVerification {
     const user = await this.repos.users.findById(token.userId);
     if (!user) throw new UserNotFoundError();
 
-    await this.repos.users.update(user.id, {
-      emailVerifiedAt: this.ports.clock.now(),
+    await this.repos.uow.run(async () => {
+      await this.repos.users.update(user.id, {
+        emailVerifiedAt: this.ports.clock.now(),
+      });
+      await this.repos.verificationTokens.consume(token.id);
     });
-    await this.repos.verificationTokens.consume(token.id);
 
     await this.ports.emailSender.send({
       to: user.email,

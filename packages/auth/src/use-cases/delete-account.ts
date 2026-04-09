@@ -8,6 +8,7 @@ import {
   type OrganizationRepository,
   type PasswordHasher,
   type SessionRepository,
+  type UnitOfWork,
   type UserRepository,
   type VerificationTokenRepository,
 } from '@repo/core';
@@ -19,6 +20,7 @@ export interface DeleteAccountRepos {
   sessions: SessionRepository;
   verificationTokens: VerificationTokenRepository;
   apiKeys: ApiKeyRepository;
+  uow: UnitOfWork;
 }
 
 export interface DeleteAccountPorts {
@@ -74,19 +76,21 @@ export class DeleteAccount {
       throw new CannotDeleteAccountLastOwnerError(blockers);
     }
 
-    // Cascade deletions
-    await this.repos.apiKeys.deleteByCreatedByUserId(user.id);
-    await this.repos.sessions.deleteAllForUser(user.id);
-    await this.repos.verificationTokens.deleteAllForUser(user.id);
+    // Cascade deletions — all writes wrapped in a single atomic transaction
+    await this.repos.uow.run(async () => {
+      await this.repos.apiKeys.deleteByCreatedByUserId(user.id);
+      await this.repos.sessions.deleteAllForUser(user.id);
+      await this.repos.verificationTokens.deleteAllForUser(user.id);
 
-    for (const m of memberships) {
-      const org = await this.repos.organizations.findById(m.organizationId);
-      await this.repos.memberships.delete(m.id);
-      if (org?.isPersonal) {
-        await this.repos.organizations.delete(org.id);
+      for (const m of memberships) {
+        const org = await this.repos.organizations.findById(m.organizationId);
+        await this.repos.memberships.delete(m.id);
+        if (org?.isPersonal) {
+          await this.repos.organizations.delete(org.id);
+        }
       }
-    }
 
-    await this.repos.users.delete(user.id);
+      await this.repos.users.delete(user.id);
+    });
   }
 }

@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { ulid } from 'ulid';
 import {
   UserNotFoundError,
@@ -5,20 +6,27 @@ import {
   type User,
   type UserRepository,
 } from '@repo/core';
-import type { PrismaClient } from '@prisma/client';
+import type { Prisma, PrismaClient } from '@prisma/client';
 
 import { toDomainUser } from '../mappers/user-mapper.js';
 
 export class PrismaUserRepository implements UserRepository {
-  constructor(private readonly client: PrismaClient) {}
+  constructor(
+    private readonly client: PrismaClient,
+    private readonly als: AsyncLocalStorage<Prisma.TransactionClient>,
+  ) {}
+
+  private get db(): PrismaClient | Prisma.TransactionClient {
+    return this.als.getStore() ?? this.client;
+  }
 
   async findById(id: Id): Promise<User | null> {
-    const row = await this.client.user.findUnique({ where: { id } });
+    const row = await this.db.user.findUnique({ where: { id } });
     return row ? toDomainUser(row) : null;
   }
 
   async findByEmail(email: string): Promise<User | null> {
-    const row = await this.client.user.findUnique({
+    const row = await this.db.user.findUnique({
       where: { email: email.toLowerCase() },
     });
     return row ? toDomainUser(row) : null;
@@ -27,7 +35,7 @@ export class PrismaUserRepository implements UserRepository {
   async create(
     data: Omit<User, 'id' | 'createdAt' | 'updatedAt'>,
   ): Promise<User> {
-    const row = await this.client.user.create({
+    const row = await this.db.user.create({
       data: {
         id: ulid(),
         email: data.email.toLowerCase(),
@@ -46,7 +54,7 @@ export class PrismaUserRepository implements UserRepository {
     patch: Partial<Omit<User, 'id' | 'createdAt'>>,
   ): Promise<User> {
     try {
-      const row = await this.client.user.update({
+      const row = await this.db.user.update({
         where: { id },
         data: {
           ...(patch.email !== undefined && { email: patch.email.toLowerCase() }),
@@ -73,7 +81,7 @@ export class PrismaUserRepository implements UserRepository {
 
   async incrementFailedAttempts(id: Id): Promise<number> {
     try {
-      const row = await this.client.user.update({
+      const row = await this.db.user.update({
         where: { id },
         data: { failedLoginAttempts: { increment: 1 } },
       });
@@ -85,7 +93,7 @@ export class PrismaUserRepository implements UserRepository {
 
   async resetFailedAttempts(id: Id): Promise<void> {
     try {
-      await this.client.user.update({
+      await this.db.user.update({
         where: { id },
         data: { failedLoginAttempts: 0, lockedUntil: null },
       });
@@ -96,7 +104,7 @@ export class PrismaUserRepository implements UserRepository {
 
   async delete(id: Id): Promise<void> {
     try {
-      await this.client.user.delete({ where: { id } });
+      await this.db.user.delete({ where: { id } });
     } catch {
       // idempotent on missing
     }

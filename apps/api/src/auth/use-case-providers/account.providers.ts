@@ -13,6 +13,7 @@ import type {
   PasswordHasher,
   SessionRepository,
   TokenGenerator,
+  UnitOfWork,
   UserRepository,
   VerificationTokenRepository,
 } from '@repo/core';
@@ -23,6 +24,7 @@ import {
   MEMBERSHIP_REPOSITORY,
   ORGANIZATION_REPOSITORY,
   SESSION_REPOSITORY,
+  UNIT_OF_WORK,
   USER_REPOSITORY,
   VERIFICATION_TOKEN_REPOSITORY,
 } from '../../database/database.tokens.js';
@@ -69,17 +71,19 @@ export const accountProviders: Provider[] = [
     inject: [
       USER_REPOSITORY,
       VERIFICATION_TOKEN_REPOSITORY,
+      UNIT_OF_WORK,
       TOKEN_GENERATOR,
       CLOCK,
     ],
     useFactory: (
       users: UserRepository,
       verificationTokens: VerificationTokenRepository,
+      uow: UnitOfWork,
       tokens: TokenGenerator,
       clock: Clock,
     ) =>
       new ConfirmEmailChange(
-        { users, verificationTokens },
+        { users, verificationTokens, uow },
         { tokens, clock },
         {},
       ),
@@ -93,6 +97,7 @@ export const accountProviders: Provider[] = [
       SESSION_REPOSITORY,
       VERIFICATION_TOKEN_REPOSITORY,
       API_KEY_REPOSITORY,
+      UNIT_OF_WORK,
       PASSWORD_HASHER,
     ],
     useFactory: (
@@ -102,10 +107,11 @@ export const accountProviders: Provider[] = [
       sessions: SessionRepository,
       verificationTokens: VerificationTokenRepository,
       apiKeys: ApiKeyRepository,
+      uow: UnitOfWork,
       hasher: PasswordHasher,
     ) =>
       new DeleteAccount(
-        { users, memberships, organizations, sessions, verificationTokens, apiKeys },
+        { users, memberships, organizations, sessions, verificationTokens, apiKeys, uow },
         { hasher },
         {},
       ),

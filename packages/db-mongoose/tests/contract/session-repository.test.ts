@@ -1,6 +1,6 @@
 import { describeSessionRepositoryContract } from '@repo/core/testing';
 
-import { buildMongooseTestEnv } from '../helpers/build-mongoose-test-env.js';
+import { buildMongooseTestEnv, mongooseSessionAls } from '../helpers/build-mongoose-test-env.js';
 import { MongooseSessionRepository } from '../../src/repositories/mongoose-session-repository.js';
 import { MongooseUserRepository } from '../../src/repositories/mongoose-user-repository.js';
 
@@ -9,8 +9,8 @@ describeSessionRepositoryContract(
   async () => {
     const env = await buildMongooseTestEnv();
     return {
-      users: new MongooseUserRepository(env.connection),
-      sessions: new MongooseSessionRepository(env.connection),
+      users: new MongooseUserRepository(env.connection, mongooseSessionAls),
+      sessions: new MongooseSessionRepository(env.connection, mongooseSessionAls),
       reset: env.reset,
       teardown: env.teardown,
     };

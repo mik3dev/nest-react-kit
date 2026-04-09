@@ -1,6 +1,7 @@
 import mongoose, { type Connection } from 'mongoose';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 
+import { mongooseSessionAls } from '../../src/als.js';
 import { resetDatabase } from './reset-database.js';
 
 export interface MongooseTestEnv {
@@ -38,3 +39,5 @@ export async function buildMongooseTestEnv(): Promise<MongooseTestEnv> {
     },
   };
 }
+
+export { mongooseSessionAls };

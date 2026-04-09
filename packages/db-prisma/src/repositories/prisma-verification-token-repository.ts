@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { ulid } from 'ulid';
 import {
   type Id,
@@ -6,7 +7,7 @@ import {
   type VerificationToken,
   type VerificationTokenRepository,
 } from '@repo/core';
-import type { PrismaClient } from '@prisma/client';
+import type { Prisma, PrismaClient } from '@prisma/client';
 
 import {
   serializeMetadata,
@@ -16,15 +17,22 @@ import {
 export class PrismaVerificationTokenRepository
   implements VerificationTokenRepository
 {
-  constructor(private readonly client: PrismaClient) {}
+  constructor(
+    private readonly client: PrismaClient,
+    private readonly als: AsyncLocalStorage<Prisma.TransactionClient>,
+  ) {}
+
+  private get db(): PrismaClient | Prisma.TransactionClient {
+    return this.als.getStore() ?? this.client;
+  }
 
   async findById(id: Id): Promise<VerificationToken | null> {
-    const row = await this.client.verificationToken.findUnique({ where: { id } });
+    const row = await this.db.verificationToken.findUnique({ where: { id } });
     return row ? toDomainVerificationToken(row) : null;
   }
 
   async findByHashedToken(hash: string): Promise<VerificationToken | null> {
-    const row = await this.client.verificationToken.findUnique({
+    const row = await this.db.verificationToken.findUnique({
       where: { hashedToken: hash },
     });
     return row ? toDomainVerificationToken(row) : null;
@@ -33,7 +41,7 @@ export class PrismaVerificationTokenRepository
   async create(
     data: Omit<VerificationToken, 'id' | 'createdAt' | 'consumedAt' | 'revokedAt'>,
   ): Promise<VerificationToken> {
-    const row = await this.client.verificationToken.create({
+    const row = await this.db.verificationToken.create({
       data: {
         id: ulid(),
         purpose: data.purpose,
@@ -50,7 +58,7 @@ export class PrismaVerificationTokenRepository
 
   async consume(id: Id): Promise<void> {
     try {
-      await this.client.verificationToken.update({
+      await this.db.verificationToken.update({
         where: { id },
         data: { consumedAt: new Date() },
       });
@@ -60,7 +68,7 @@ export class PrismaVerificationTokenRepository
   }
 
   async deleteExpired(): Promise<number> {
-    const result = await this.client.verificationToken.deleteMany({
+    const result = await this.db.verificationToken.deleteMany({
       where: { expiresAt: { lte: new Date() } },
     });
     return result.count;
@@ -70,7 +78,7 @@ export class PrismaVerificationTokenRepository
     userId: Id,
     purpose: VerificationPurpose,
   ): Promise<void> {
-    await this.client.verificationToken.deleteMany({
+    await this.db.verificationToken.deleteMany({
       where: {
         userId,
         purpose,
@@ -84,7 +92,7 @@ export class PrismaVerificationTokenRepository
     purpose: VerificationPurpose,
     now: Timestamp,
   ): Promise<VerificationToken[]> {
-    const rows = await this.client.verificationToken.findMany({
+    const rows = await this.db.verificationToken.findMany({
       where: {
         organizationId,
         purpose,
@@ -99,7 +107,7 @@ export class PrismaVerificationTokenRepository
 
   async revoke(id: Id, revokedAt: Timestamp): Promise<void> {
     try {
-      await this.client.verificationToken.update({
+      await this.db.verificationToken.update({
         where: { id },
         data: { revokedAt },
       });
@@ -109,6 +117,6 @@ export class PrismaVerificationTokenRepository
   }
 
   async deleteAllForUser(userId: Id): Promise<void> {
-    await this.client.verificationToken.deleteMany({ where: { userId } });
+    await this.db.verificationToken.deleteMany({ where: { userId } });
   }
 }

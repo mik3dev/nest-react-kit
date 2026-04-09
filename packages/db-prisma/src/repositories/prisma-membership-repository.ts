@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { ulid } from 'ulid';
 import {
   type Id,
@@ -5,15 +6,22 @@ import {
   type MembershipRepository,
   type Role,
 } from '@repo/core';
-import type { PrismaClient } from '@prisma/client';
+import type { Prisma, PrismaClient } from '@prisma/client';
 
 import { toDomainMembership } from '../mappers/membership-mapper.js';
 
 export class PrismaMembershipRepository implements MembershipRepository {
-  constructor(private readonly client: PrismaClient) {}
+  constructor(
+    private readonly client: PrismaClient,
+    private readonly als: AsyncLocalStorage<Prisma.TransactionClient>,
+  ) {}
+
+  private get db(): PrismaClient | Prisma.TransactionClient {
+    return this.als.getStore() ?? this.client;
+  }
 
   async findById(id: Id): Promise<Membership | null> {
-    const row = await this.client.membership.findUnique({ where: { id } });
+    const row = await this.db.membership.findUnique({ where: { id } });
     return row ? toDomainMembership(row) : null;
   }
 
@@ -21,19 +29,19 @@ export class PrismaMembershipRepository implements MembershipRepository {
     userId: Id,
     organizationId: Id,
   ): Promise<Membership | null> {
-    const row = await this.client.membership.findUnique({
+    const row = await this.db.membership.findUnique({
       where: { userId_organizationId: { userId, organizationId } },
     });
     return row ? toDomainMembership(row) : null;
   }
 
   async listByUser(userId: Id): Promise<Membership[]> {
-    const rows = await this.client.membership.findMany({ where: { userId } });
+    const rows = await this.db.membership.findMany({ where: { userId } });
     return rows.map(toDomainMembership);
   }
 
   async listByOrganization(organizationId: Id): Promise<Membership[]> {
-    const rows = await this.client.membership.findMany({
+    const rows = await this.db.membership.findMany({
       where: { organizationId },
     });
     return rows.map(toDomainMembership);
@@ -42,7 +50,7 @@ export class PrismaMembershipRepository implements MembershipRepository {
   async create(
     data: Omit<Membership, 'id' | 'createdAt'>,
   ): Promise<Membership> {
-    const row = await this.client.membership.create({
+    const row = await this.db.membership.create({
       data: {
         id: ulid(),
         userId: data.userId,
@@ -54,7 +62,7 @@ export class PrismaMembershipRepository implements MembershipRepository {
   }
 
   async updateRole(id: Id, role: Role): Promise<Membership> {
-    const row = await this.client.membership.update({
+    const row = await this.db.membership.update({
       where: { id },
       data: { role },
     });
@@ -63,14 +71,14 @@ export class PrismaMembershipRepository implements MembershipRepository {
 
   async delete(id: Id): Promise<void> {
     try {
-      await this.client.membership.delete({ where: { id } });
+      await this.db.membership.delete({ where: { id } });
     } catch {
       // idempotent on missing
     }
   }
 
   async countOwners(organizationId: Id): Promise<number> {
-    return this.client.membership.count({
+    return this.db.membership.count({
       where: { organizationId, role: 'owner' },
     });
   }
