@@ -39,9 +39,11 @@ export class SettingsApiKeysPage {
 
     // ConfirmDialog uses role="alertdialog"
     const dialog = this.page.getByRole('alertdialog');
-    await dialog.waitFor({ state: 'visible' });
-    await dialog.getByRole('button', { name: /Revocar/i }).click();
-    await dialog.waitFor({ state: 'detached', timeout: 8_000 });
+    await dialog.waitFor({ state: 'visible', timeout: 5_000 });
+    // Click the confirm "Revocar" button inside the dialog
+    await dialog.getByRole('button', { name: 'Revocar' }).click();
+    // Wait for the key to disappear from the list (confirm the action succeeded)
+    await keyRow.waitFor({ state: 'detached', timeout: 10_000 });
   }
 
   /** Returns the active keys card content */
