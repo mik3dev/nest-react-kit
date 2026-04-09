@@ -71,4 +71,8 @@ export class PrismaApiKeyRepository implements ApiKeyRepository {
       // idempotent on missing
     }
   }
+
+  async deleteByCreatedByUserId(userId: Id): Promise<void> {
+    await this.client.apiKey.deleteMany({ where: { createdByUserId: userId } });
+  }
 }

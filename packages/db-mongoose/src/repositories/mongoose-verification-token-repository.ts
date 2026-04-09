@@ -106,4 +106,8 @@ export class MongooseVerificationTokenRepository
       $set: { revokedAt },
     });
   }
+
+  async deleteAllForUser(userId: Id): Promise<void> {
+    await this.model.deleteMany({ userId });
+  }
 }

@@ -69,6 +69,7 @@ export async function buildApiTestEnv(
     MAGIC_LINK_TTL_MINUTES: '15',
     PASSWORD_RESET_TTL_MINUTES: '30',
     EMAIL_VERIFICATION_TTL_HOURS: '24',
+    EMAIL_CHANGE_TTL_MINUTES: '60',
     INVITATION_TTL_DAYS: '7',
     EMAIL_DRIVER: emailDriver,
     EMAIL_FROM: 'nest-react-kit <no-reply@localhost>',

@@ -37,6 +37,7 @@ const baseSchema = z.object({
   MAGIC_LINK_TTL_MINUTES: z.coerce.number().int().positive(),
   PASSWORD_RESET_TTL_MINUTES: z.coerce.number().int().positive(),
   EMAIL_VERIFICATION_TTL_HOURS: z.coerce.number().int().positive(),
+  EMAIL_CHANGE_TTL_MINUTES: z.coerce.number().int().positive().default(60),
   INVITATION_TTL_DAYS: z.coerce.number().int().positive(),
 
   EMAIL_DRIVER: z.enum(['console', 'smtp', 'file']),

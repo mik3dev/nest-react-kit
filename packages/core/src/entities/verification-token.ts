@@ -5,7 +5,8 @@ export type VerificationPurpose =
   | 'email_verification'
   | 'password_reset'
   | 'magic_link'
-  | 'organization_invitation';
+  | 'organization_invitation'
+  | 'email_change';
 
 export interface VerificationToken {
   id: Id;

@@ -1,14 +1,17 @@
 import type {
   AcceptInvitationDto,
   ChangePasswordDto,
+  ConfirmEmailChangeDto,
   CreateApiKeyDto,
   CreateInvitationDto,
   CreateOrganizationDto,
+  DeleteAccountDto,
   ForgotPasswordDto,
   LoginDto,
   MagicLinkConsumeDto,
   MagicLinkRequestDto,
   RegisterDto,
+  RequestEmailChangeDto,
   ResetPasswordDto,
   SwitchOrganizationDto,
   UpdateMemberRoleDto,
@@ -185,6 +188,31 @@ export async function requestEmailVerificationAuthenticated(): Promise<{
   return apiFetch<{ ok: true }>('/me/verify-email/request', {
     method: 'POST',
     body: {},
+  });
+}
+
+export async function requestEmailChange(
+  body: RequestEmailChangeDto,
+): Promise<{ ok: true }> {
+  return apiFetch<{ ok: true }>('/me/email/change-request', {
+    method: 'POST',
+    body,
+  });
+}
+
+export async function confirmEmailChange(token: string): Promise<{ ok: true }> {
+  return apiFetch<{ ok: true }>('/auth/email/confirm-change', {
+    method: 'POST',
+    body: { token } satisfies ConfirmEmailChangeDto,
+  });
+}
+
+export async function deleteAccount(
+  body: DeleteAccountDto,
+): Promise<{ ok: true }> {
+  return apiFetch<{ ok: true }>('/me', {
+    method: 'DELETE',
+    body,
   });
 }
 

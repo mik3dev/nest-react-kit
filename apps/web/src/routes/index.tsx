@@ -4,6 +4,7 @@ import { RequireAuth } from '../components/common/RequireAuth.js';
 import { AcceptInvitationPage } from './accept-invitation-page.js';
 import { AppLayout } from './app-layout.js';
 import { AuthLayout } from './auth-layout.js';
+import { ConfirmEmailChangePage } from './confirm-email-change-page.js';
 import { DashboardPage } from './dashboard-page.js';
 import { ForgotPasswordPage } from './forgot-password-page.js';
 import { LoginPage } from './login-page.js';
@@ -27,6 +28,7 @@ export const router = createBrowserRouter([
       { path: '/verify-email', element: <VerifyEmailPage /> },
       { path: '/magic-link', element: <MagicLinkPage /> },
       { path: '/accept-invitation', element: <AcceptInvitationPage /> },
+      { path: '/confirm-email-change', element: <ConfirmEmailChangePage /> },
     ],
   },
   {

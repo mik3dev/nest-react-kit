@@ -99,4 +99,12 @@ export class InMemoryVerificationTokenRepository
     if (!existing) return;
     this.tokens.set(id, { ...existing, revokedAt });
   }
+
+  async deleteAllForUser(userId: Id): Promise<void> {
+    for (const [id, token] of this.tokens.entries()) {
+      if (token.userId === userId) {
+        this.tokens.delete(id);
+      }
+    }
+  }
 }

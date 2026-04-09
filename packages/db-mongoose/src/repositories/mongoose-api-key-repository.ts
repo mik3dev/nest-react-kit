@@ -63,4 +63,8 @@ export class MongooseApiKeyRepository implements ApiKeyRepository {
   async revoke(id: Id): Promise<void> {
     await this.model.findByIdAndUpdate(id, { $set: { revokedAt: new Date() } });
   }
+
+  async deleteByCreatedByUserId(userId: Id): Promise<void> {
+    await this.model.deleteMany({ createdByUserId: userId });
+  }
 }

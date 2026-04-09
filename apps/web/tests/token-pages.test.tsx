@@ -6,6 +6,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 
 import { AcceptInvitationPage } from '../src/routes/accept-invitation-page.js';
 import { AuthLayout } from '../src/routes/auth-layout.js';
+import { ConfirmEmailChangePage } from '../src/routes/confirm-email-change-page.js';
 import { MagicLinkPage } from '../src/routes/magic-link-page.js';
 import { VerifyEmailPage } from '../src/routes/verify-email-page.js';
 import { createTestQueryClient } from '../src/test/test-query-client.js';
@@ -22,6 +23,7 @@ function renderAt(path: string) {
           { path: '/verify-email', element: <VerifyEmailPage /> },
           { path: '/magic-link', element: <MagicLinkPage /> },
           { path: '/accept-invitation', element: <AcceptInvitationPage /> },
+          { path: '/confirm-email-change', element: <ConfirmEmailChangePage /> },
           { path: '/login', element: <div>Login placeholder</div> },
         ],
       },
@@ -102,6 +104,35 @@ describe('Token auth pages', () => {
         expect(
           screen.getByText(/enlace inválido o inexistente/i),
         ).toBeInTheDocument(),
+      );
+    });
+  });
+
+  describe('ConfirmEmailChangePage', () => {
+    it('renders invalid-link fallback when token is missing', () => {
+      renderAt('/confirm-email-change');
+      expect(
+        screen.getByRole('heading', { name: /enlace inválido/i }),
+      ).toBeInTheDocument();
+    });
+
+    it('shows success message on valid token', async () => {
+      vi.spyOn(authApi, 'confirmEmailChange').mockResolvedValue({ ok: true });
+      renderAt('/confirm-email-change?token=abc');
+      await waitFor(() =>
+        expect(
+          screen.getByText(/tu email fue actualizado correctamente/i),
+        ).toBeInTheDocument(),
+      );
+    });
+
+    it('shows a token_expired error', async () => {
+      vi.spyOn(authApi, 'confirmEmailChange').mockRejectedValue(
+        new ApiError(410, { error: 'token_expired' }),
+      );
+      renderAt('/confirm-email-change?token=abc');
+      await waitFor(() =>
+        expect(screen.getByText(/este enlace expiró/i)).toBeInTheDocument(),
       );
     });
   });

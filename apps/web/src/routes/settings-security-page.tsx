@@ -1,7 +1,8 @@
+import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
-import { ChangePasswordDto } from '@repo/shared';
+import { ChangePasswordDto, DeleteAccountDto } from '@repo/shared';
 
 import { Alert, AlertDescription } from '../components/ui/alert.js';
 import { Button } from '../components/ui/button.js';
@@ -14,13 +15,16 @@ import {
 } from '../components/ui/card.js';
 import { Input } from '../components/ui/input.js';
 import { Label } from '../components/ui/label.js';
+import { ConfirmDialog } from '../components/common/confirm-dialog.js';
 import {
   useChangePassword,
+  useDeleteAccount,
   useDeleteSession,
   useLogoutAll,
   useSessions,
 } from '../features/auth/hooks.js';
 import { errorMessage } from '../lib/error-messages.js';
+import { ApiError } from '../lib/api-error.js';
 
 type FormValues = ChangePasswordDto;
 
@@ -30,6 +34,51 @@ export function SettingsSecurityPage() {
   const sessionsQuery = useSessions();
   const deleteSessionMutation = useDeleteSession();
   const logoutAllMutation = useLogoutAll();
+  const deleteAccountMutation = useDeleteAccount();
+
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deletePasswordError, setDeletePasswordError] = useState<string | null>(null);
+  const [deleteBlockerOrgs, setDeleteBlockerOrgs] = useState<Array<{ organizationName: string }>>([]);
+
+  const {
+    register: registerDelete,
+    handleSubmit: handleDeleteSubmit,
+    getValues: getDeleteValues,
+    reset: resetDeleteForm,
+    formState: { errors: deleteErrors },
+  } = useForm<DeleteAccountDto>({
+    resolver: zodResolver(DeleteAccountDto),
+  });
+
+  const onDeleteAccount = () => {
+    setDeletePasswordError(null);
+    setDeleteBlockerOrgs([]);
+    const { currentPassword } = getDeleteValues();
+    deleteAccountMutation.mutate(
+      { currentPassword },
+      {
+        onSuccess: () => {
+          setDeleteDialogOpen(false);
+          navigate('/login', { replace: true });
+        },
+        onError: (err) => {
+          if (err instanceof ApiError) {
+            if (err.code === 'cannot_delete_account_last_owner') {
+              const details = err.body.details as
+                | { organizations?: Array<{ organizationName: string }> }
+                | undefined;
+              const orgs = details?.organizations ?? [];
+              setDeleteBlockerOrgs(orgs);
+            } else {
+              setDeletePasswordError(errorMessage(err));
+            }
+          } else {
+            setDeletePasswordError('Ha ocurrido un error inesperado. Inténtalo de nuevo.');
+          }
+        },
+      },
+    );
+  };
 
   const {
     register,
@@ -219,6 +268,86 @@ export function SettingsSecurityPage() {
           </div>
         </CardContent>
       </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Eliminar cuenta</CardTitle>
+          <CardDescription>
+            Esta acción es permanente e irreversible. Se eliminarán tu cuenta,
+            sesiones activas, tokens de verificación y tu organización personal.
+            No podrás recuperar tus datos.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button
+            variant="danger"
+            onClick={() => {
+              resetDeleteForm();
+              setDeletePasswordError(null);
+              setDeleteBlockerOrgs([]);
+              setDeleteDialogOpen(true);
+            }}
+          >
+            Eliminar mi cuenta
+          </Button>
+        </CardContent>
+      </Card>
+
+      <ConfirmDialog
+        open={deleteDialogOpen}
+        onOpenChange={(open) => {
+          setDeleteDialogOpen(open);
+          if (!open) {
+            resetDeleteForm();
+            setDeletePasswordError(null);
+            setDeleteBlockerOrgs([]);
+          }
+        }}
+        title="¿Eliminar tu cuenta?"
+        description="Por favor ingresa tu contraseña actual para confirmar. Esta acción no se puede deshacer."
+        confirmLabel={deleteAccountMutation.isPending ? 'Eliminando…' : 'Eliminar cuenta'}
+        cancelLabel="Cancelar"
+        variant="danger"
+        isPending={deleteAccountMutation.isPending}
+        onConfirm={() => void handleDeleteSubmit(onDeleteAccount)()}
+      >
+        <div className="space-y-3">
+          <div className="space-y-2">
+            <Label htmlFor="deleteCurrentPassword">Contraseña actual</Label>
+            <Input
+              id="deleteCurrentPassword"
+              type="password"
+              autoComplete="current-password"
+              {...registerDelete('currentPassword')}
+            />
+            {deleteErrors.currentPassword ? (
+              <p className="text-xs text-danger-600">
+                {deleteErrors.currentPassword.message}
+              </p>
+            ) : null}
+          </div>
+
+          {deletePasswordError ? (
+            <Alert variant="danger">
+              <AlertDescription>{deletePasswordError}</AlertDescription>
+            </Alert>
+          ) : null}
+
+          {deleteBlockerOrgs.length > 0 ? (
+            <Alert variant="danger">
+              <AlertDescription>
+                Eres el único owner de las siguientes organizaciones. Transfiere
+                el ownership o elimínalas antes de borrar tu cuenta:
+                <ul className="mt-1 list-disc pl-4">
+                  {deleteBlockerOrgs.map((org) => (
+                    <li key={org.organizationName}>{org.organizationName}</li>
+                  ))}
+                </ul>
+              </AlertDescription>
+            </Alert>
+          ) : null}
+        </div>
+      </ConfirmDialog>
     </div>
   );
 }

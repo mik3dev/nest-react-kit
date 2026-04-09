@@ -94,4 +94,8 @@ export class MongooseUserRepository implements UserRepository {
       .lean<UserDoc | null>();
     if (!doc) throw new UserNotFoundError();
   }
+
+  async delete(id: Id): Promise<void> {
+    await this.model.findByIdAndDelete(id);
+  }
 }

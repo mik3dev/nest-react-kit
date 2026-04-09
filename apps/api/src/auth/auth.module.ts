@@ -21,6 +21,7 @@ import { ApiKeyAuthGuard } from './guards/api-key-auth.guard.js';
 import { CsrfGuard } from './guards/csrf.guard.js';
 import { ScopeGuard } from './guards/scope.guard.js';
 import { SessionAuthGuard } from './guards/session-auth.guard.js';
+import { accountProviders } from './use-case-providers/account.providers.js';
 import { apiKeyProviders } from './use-case-providers/api-key.providers.js';
 import { emailFlowProviders } from './use-case-providers/email-flow.providers.js';
 import { identityProviders } from './use-case-providers/identity.providers.js';
@@ -65,6 +66,7 @@ const guardProviders: Provider[] = [
 const providers: Provider[] = [
   ...identityProviders,
   ...emailFlowProviders,
+  ...accountProviders,
   ...organizationProviders,
   ...invitationProviders,
   ...apiKeyProviders,
@@ -88,6 +90,7 @@ const providers: Provider[] = [
   exports: [
     ...identityProviders,
     ...emailFlowProviders,
+    ...accountProviders,
     ...organizationProviders,
     ...invitationProviders,
     ...apiKeyProviders,

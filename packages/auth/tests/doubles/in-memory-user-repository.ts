@@ -61,4 +61,8 @@ export class InMemoryUserRepository implements UserRepository {
       updatedAt: new Date(),
     });
   }
+
+  async delete(id: Id): Promise<void> {
+    this.users.delete(id);
+  }
 }
