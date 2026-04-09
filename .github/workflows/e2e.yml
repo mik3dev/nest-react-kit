@@ -45,7 +45,7 @@ jobs:
         run: pnpm --filter e2e exec playwright install chromium --with-deps
 
       - name: Run E2E tests
-        run: pnpm --filter e2e test
+        run: pnpm --filter e2e e2e
 
       - name: Upload Playwright report
         if: failure()
