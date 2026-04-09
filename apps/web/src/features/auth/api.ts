@@ -1,11 +1,14 @@
 import type {
   AcceptInvitationDto,
+  ChangePasswordDto,
   ForgotPasswordDto,
   LoginDto,
   MagicLinkConsumeDto,
   MagicLinkRequestDto,
   RegisterDto,
   ResetPasswordDto,
+  SwitchOrganizationDto,
+  UpdateProfileDto,
   VerifyEmailConfirmDto,
 } from '@repo/shared';
 
@@ -110,6 +113,82 @@ export async function acceptInvitation(
 ): Promise<{ ok: true; userId: string; membershipId: string }> {
   return apiFetch<{ ok: true; userId: string; membershipId: string }>(
     '/auth/invitations/accept',
+    {
+      method: 'POST',
+      body: input,
+    },
+  );
+}
+
+export interface SessionListItem {
+  id: string;
+  currentOrganizationId: string;
+  userAgent: string | null;
+  ip: string | null;
+  createdAt: string;
+  lastUsedAt: string;
+  expiresAt: string;
+  current: boolean;
+}
+
+export interface SessionsResponse {
+  sessions: SessionListItem[];
+}
+
+export async function updateProfile(
+  input: UpdateProfileDto,
+): Promise<{ user: { id: string; email: string; name: string } }> {
+  return apiFetch<{ user: { id: string; email: string; name: string } }>(
+    '/me',
+    {
+      method: 'PATCH',
+      body: input,
+    },
+  );
+}
+
+export async function changePassword(
+  input: ChangePasswordDto,
+): Promise<{ ok: true }> {
+  return apiFetch<{ ok: true }>('/me/password', {
+    method: 'POST',
+    body: input,
+  });
+}
+
+export async function listSessions(): Promise<SessionsResponse> {
+  return apiFetch<SessionsResponse>('/me/sessions');
+}
+
+export async function deleteSession(
+  sessionId: string,
+): Promise<{ ok: true }> {
+  return apiFetch<{ ok: true }>(`/me/sessions/${sessionId}`, {
+    method: 'DELETE',
+  });
+}
+
+export async function logoutAll(): Promise<{ ok: true }> {
+  return apiFetch<{ ok: true }>('/me/logout-all', {
+    method: 'POST',
+    body: {},
+  });
+}
+
+export async function requestEmailVerificationAuthenticated(): Promise<{
+  ok: true;
+}> {
+  return apiFetch<{ ok: true }>('/me/verify-email/request', {
+    method: 'POST',
+    body: {},
+  });
+}
+
+export async function switchOrganization(
+  input: SwitchOrganizationDto,
+): Promise<{ ok: true; currentOrganizationId: string }> {
+  return apiFetch<{ ok: true; currentOrganizationId: string }>(
+    '/me/switch-organization',
     {
       method: 'POST',
       body: input,
