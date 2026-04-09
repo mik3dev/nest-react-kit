@@ -13,6 +13,7 @@ import {
 } from '../components/ui/card.js';
 import { Input } from '../components/ui/input.js';
 import { Label } from '../components/ui/label.js';
+import { ConfirmDialog } from '../components/common/confirm-dialog.js';
 import {
   useApiKeys,
   useCurrentUser,
@@ -20,6 +21,7 @@ import {
   useRevokeApiKey,
 } from '../features/auth/hooks.js';
 import { errorMessage } from '../lib/error-messages.js';
+import type { ApiKeyListItem } from '../features/auth/api.js';
 
 interface RawFormValues {
   name: string;
@@ -44,6 +46,7 @@ export function SettingsApiKeysPage() {
   const revokeApiKey = useRevokeApiKey(orgId);
 
   const [plainKey, setPlainKey] = useState<string | null>(null);
+  const [pendingRevoke, setPendingRevoke] = useState<ApiKeyListItem | null>(null);
 
   const {
     register,
@@ -72,9 +75,9 @@ export function SettingsApiKeysPage() {
     });
   });
 
-  const handleRevoke = (keyId: string) => {
-    if (!window.confirm('¿Revocar esta API key? Esta acción no se puede deshacer.')) return;
-    revokeApiKey.mutate(keyId);
+  const handleRevoke = () => {
+    if (!pendingRevoke) return;
+    revokeApiKey.mutate(pendingRevoke.id);
   };
 
   const activeKeys = apiKeysQuery.data?.apiKeys.filter((k) => !k.revokedAt) ?? [];
@@ -121,6 +124,22 @@ export function SettingsApiKeysPage() {
           </div>
         </div>
       ) : null}
+
+      {/* Confirm revoke dialog */}
+      <ConfirmDialog
+        open={pendingRevoke !== null}
+        onOpenChange={(open) => { if (!open) setPendingRevoke(null); }}
+        title="Revocar API key"
+        description={
+          pendingRevoke
+            ? `La key '${pendingRevoke.name}' dejará de funcionar inmediatamente. Esta acción no se puede deshacer.`
+            : ''
+        }
+        confirmLabel="Revocar"
+        variant="danger"
+        onConfirm={handleRevoke}
+        isPending={revokeApiKey.isPending}
+      />
 
       {/* Card 1: Crear API key */}
       <Card>
@@ -246,7 +265,7 @@ export function SettingsApiKeysPage() {
                     variant="danger"
                     size="sm"
                     disabled={revokeApiKey.isPending}
-                    onClick={() => handleRevoke(key.id)}
+                    onClick={() => setPendingRevoke(key)}
                   >
                     Revocar
                   </Button>

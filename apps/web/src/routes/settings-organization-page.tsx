@@ -18,6 +18,7 @@ import {
 } from '../components/ui/card.js';
 import { Input } from '../components/ui/input.js';
 import { Label } from '../components/ui/label.js';
+import { ConfirmDialog } from '../components/common/confirm-dialog.js';
 import {
   useCurrentUser,
   useInviteMember,
@@ -27,6 +28,7 @@ import {
   useUpdateMemberRole,
 } from '../features/auth/hooks.js';
 import { errorMessage } from '../lib/error-messages.js';
+import type { MembershipListItem } from '../features/auth/api.js';
 
 type InviteFormValues = CreateInvitationDto;
 
@@ -44,6 +46,7 @@ export function SettingsOrganizationPage() {
   const inviteMutation = useInviteMember(orgId);
 
   const [inviteSuccess, setInviteSuccess] = useState(false);
+  const [pendingRemove, setPendingRemove] = useState<MembershipListItem | null>(null);
 
   const {
     register,
@@ -71,10 +74,12 @@ export function SettingsOrganizationPage() {
     updateRoleMutation.mutate({ membershipId, role });
   };
 
-  const handleRemove = (membershipId: string) => {
-    if (!window.confirm('¿Remover este miembro de la organización?')) return;
-    removeMemberMutation.mutate(membershipId);
+  const handleRemove = () => {
+    if (!pendingRemove) return;
+    removeMemberMutation.mutate(pendingRemove.id);
   };
+
+  const orgName = orgQuery.data?.organization.name ?? 'la organización';
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -84,6 +89,22 @@ export function SettingsOrganizationPage() {
           Información y miembros de tu organización actual.
         </p>
       </div>
+
+      {/* Confirm remove member dialog */}
+      <ConfirmDialog
+        open={pendingRemove !== null}
+        onOpenChange={(open) => { if (!open) setPendingRemove(null); }}
+        title="Remover miembro"
+        description={
+          pendingRemove
+            ? `${pendingRemove.userId} dejará de tener acceso a ${orgName}.`
+            : ''
+        }
+        confirmLabel="Remover"
+        variant="danger"
+        onConfirm={handleRemove}
+        isPending={removeMemberMutation.isPending}
+      />
 
       {/* Card 1: Tu organización */}
       <Card>
@@ -169,7 +190,7 @@ export function SettingsOrganizationPage() {
                         variant="danger"
                         size="sm"
                         disabled={removeMemberMutation.isPending}
-                        onClick={() => handleRemove(m.id)}
+                        onClick={() => setPendingRemove(m)}
                       >
                         Remover
                       </Button>
