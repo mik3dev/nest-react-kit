@@ -34,8 +34,12 @@ jobs:
           sed -i 's/^EMAIL_DRIVER=.*/EMAIL_DRIVER=file/' .env
           sed -i 's|^DATABASE_URL=.*|DATABASE_URL=file:'"$(pwd)"'/dev.db|' .env
 
-      - name: Push database schema
-        run: pnpm --filter @repo/db-prisma exec prisma db push
+      - name: Generate Prisma client and push schema
+        run: |
+          pnpm --filter @repo/db-prisma exec prisma generate
+          pnpm --filter @repo/db-prisma exec prisma db push
+        env:
+          DATABASE_URL: file:${{ github.workspace }}/dev.db
 
       - name: Install Playwright browsers
         run: pnpm --filter e2e exec playwright install chromium --with-deps
