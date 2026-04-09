@@ -6,7 +6,7 @@ import {
   it,
   vi,
 } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
@@ -210,6 +210,117 @@ describe('Protected pages', () => {
         expect(calls.length).toBeGreaterThan(0);
         expect(calls[0]![0]).toBe('s2');
       });
+    });
+
+    it('shows the delete account button that opens a dialog with a password input', async () => {
+      const user = userEvent.setup();
+      renderAt('/settings/security');
+      await waitFor(() =>
+        expect(
+          screen.getByRole('button', { name: /eliminar mi cuenta/i }),
+        ).toBeInTheDocument(),
+      );
+      await user.click(screen.getByRole('button', { name: /eliminar mi cuenta/i }));
+      const dialog = await screen.findByRole('alertdialog');
+      expect(within(dialog).getByRole('heading', { name: /¿eliminar tu cuenta\?/i })).toBeInTheDocument();
+      expect(within(dialog).getByLabelText(/contraseña actual/i)).toBeInTheDocument();
+    });
+
+    it('calls deleteAccount and navigates to /login on success', async () => {
+      const user = userEvent.setup();
+      vi.spyOn(authApi, 'deleteAccount').mockResolvedValue({ ok: true });
+      renderAt('/settings/security');
+      await waitFor(() =>
+        expect(
+          screen.getByRole('button', { name: /eliminar mi cuenta/i }),
+        ).toBeInTheDocument(),
+      );
+      await user.click(screen.getByRole('button', { name: /eliminar mi cuenta/i }));
+      const dialog = await screen.findByRole('alertdialog');
+      await waitFor(() =>
+        expect(within(dialog).getByRole('heading', { name: /¿eliminar tu cuenta\?/i })).toBeInTheDocument(),
+      );
+      await user.type(within(dialog).getByLabelText(/contraseña actual/i), 'my-password');
+      await user.click(within(dialog).getByRole('button', { name: /eliminar cuenta/i }));
+      await waitFor(() =>
+        expect(screen.getByText(/login placeholder/i)).toBeInTheDocument(),
+      );
+    });
+
+    it('shows cannot_delete_account_last_owner error with org names in the dialog', async () => {
+      const user = userEvent.setup();
+      vi.spyOn(authApi, 'deleteAccount').mockRejectedValue(
+        new ApiError(409, {
+          error: 'cannot_delete_account_last_owner',
+          details: {
+            organizations: [{ organizationId: 'o2', organizationName: 'My Org' }],
+          },
+        }),
+      );
+      renderAt('/settings/security');
+      await waitFor(() =>
+        expect(
+          screen.getByRole('button', { name: /eliminar mi cuenta/i }),
+        ).toBeInTheDocument(),
+      );
+      await user.click(screen.getByRole('button', { name: /eliminar mi cuenta/i }));
+      const dialog = await screen.findByRole('alertdialog');
+      await waitFor(() =>
+        expect(within(dialog).getByRole('heading', { name: /¿eliminar tu cuenta\?/i })).toBeInTheDocument(),
+      );
+      await user.type(within(dialog).getByLabelText(/contraseña actual/i), 'my-password');
+      await user.click(within(dialog).getByRole('button', { name: /eliminar cuenta/i }));
+      await waitFor(() =>
+        expect(screen.getByText(/my org/i)).toBeInTheDocument(),
+      );
+    });
+  });
+
+  describe('SettingsProfilePage — email change', () => {
+    it('submits requestEmailChange with the new email (lowercased) and password', async () => {
+      const user = userEvent.setup();
+      vi.spyOn(authApi, 'requestEmailChange').mockResolvedValue({ ok: true });
+      renderAt('/settings/profile');
+      await waitFor(() =>
+        expect(screen.getByLabelText(/nuevo email/i)).toBeInTheDocument(),
+      );
+      await user.type(screen.getByLabelText(/nuevo email/i), 'NEW@example.com');
+      await user.type(
+        screen.getByLabelText(/contraseña actual/i),
+        'my-password',
+      );
+      await user.click(
+        screen.getByRole('button', { name: /solicitar cambio de email/i }),
+      );
+      await waitFor(() => {
+        const calls = vi.mocked(authApi.requestEmailChange).mock.calls;
+        expect(calls.length).toBeGreaterThan(0);
+        expect(calls[0]![0].newEmail).toBe('new@example.com');
+      });
+    });
+
+    it('shows email_already_in_use error', async () => {
+      const user = userEvent.setup();
+      vi.spyOn(authApi, 'requestEmailChange').mockRejectedValue(
+        new ApiError(409, { error: 'email_already_in_use' }),
+      );
+      renderAt('/settings/profile');
+      await waitFor(() =>
+        expect(screen.getByLabelText(/nuevo email/i)).toBeInTheDocument(),
+      );
+      await user.type(screen.getByLabelText(/nuevo email/i), 'taken@example.com');
+      await user.type(
+        screen.getByLabelText(/contraseña actual/i),
+        'my-password',
+      );
+      await user.click(
+        screen.getByRole('button', { name: /solicitar cambio de email/i }),
+      );
+      await waitFor(() =>
+        expect(
+          screen.getByText(/ese email ya está en uso/i),
+        ).toBeInTheDocument(),
+      );
     });
   });
 });
