@@ -62,7 +62,7 @@ Business logic lives in `@repo/core` (entities, errors, ports) and `@repo/auth` 
 
 ### Dual DB driver strategy
 
-Both `@repo/db-prisma` and `@repo/db-mongoose` implement the same repository interfaces from `@repo/core`. They are both validated against the **same contract test suite** exported from `@repo/core/testing`, so swapping drivers is a config change. Choose driver in `apps/api` config. `PrismaUnitOfWork` is currently a no-op (transactional propagation deferred).
+Both `@repo/db-prisma` and `@repo/db-mongoose` implement the same repository interfaces from `@repo/core`. They are both validated against the **same contract test suite** exported from `@repo/core/testing`, so swapping drivers is a config change. Choose driver in `apps/api` config. Both `PrismaUnitOfWork` and `MongooseUnitOfWork` propagate real transactions via `AsyncLocalStorage`: `$transaction(callback)` for Prisma and `session.withTransaction` for Mongoose. Nested `uow.run` calls use REQUIRED/join semantics — an inner run joins the outer transaction rather than opening a new one.
 
 ### API security stack
 

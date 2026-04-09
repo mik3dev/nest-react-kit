@@ -71,7 +71,7 @@ async function registerVerifyLogin(
     .post('/auth/login')
     .send({ email, password });
   if (login.status !== 200) throw new Error(`login failed: ${String(login.status)}`);
-  const cookies = extractCookies(login.headers['set-cookie'] as string[]);
+  const cookies = extractCookies(login.headers['set-cookie'] as unknown as string[]);
 
   return { userId, ...cookies };
 }
