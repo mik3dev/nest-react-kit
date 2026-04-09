@@ -5,3 +5,4 @@ export * from './contract/session-repository.contract.js';
 export * from './contract/api-key-repository.contract.js';
 export * from './contract/verification-token-repository.contract.js';
 export * from './contract/unit-of-work.contract.js';
+export * from './contract/audit-event-repository.contract.js';
