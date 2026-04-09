@@ -30,6 +30,7 @@ export function LoginPage() {
     register,
     handleSubmit,
     getValues,
+    trigger,
     formState: { errors },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(LoginDto),
@@ -41,9 +42,13 @@ export function LoginPage() {
     });
   });
 
-  const onRequestMagicLink = () => {
+  const onRequestMagicLink = async () => {
+    // Validate just the email field. If invalid (empty or not an email),
+    // the form state picks up the error and the field shows it — the
+    // button click becomes actionable feedback instead of a silent no-op.
+    const valid = await trigger('email');
+    if (!valid) return;
     const email = getValues('email');
-    if (!email) return;
     setMagicLinkSent(false);
     magicLinkMutation.mutate(
       { email },
