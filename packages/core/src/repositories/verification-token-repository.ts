@@ -23,4 +23,5 @@ export interface VerificationTokenRepository {
     now: Timestamp,
   ): Promise<VerificationToken[]>;
   revoke(id: Id, revokedAt: Timestamp): Promise<void>;
+  deleteAllForUser(userId: Id): Promise<void>;
 }

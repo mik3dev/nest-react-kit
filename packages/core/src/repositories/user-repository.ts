@@ -8,4 +8,5 @@ export interface UserRepository {
   update(id: Id, patch: Partial<Omit<User, 'id' | 'createdAt'>>): Promise<User>;
   incrementFailedAttempts(id: Id): Promise<number>;
   resetFailedAttempts(id: Id): Promise<void>;
+  delete(id: Id): Promise<void>;
 }

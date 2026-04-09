@@ -78,3 +78,23 @@ export class InvitationNotFoundError extends DomainError {
 export class InvitationAlreadyConsumedError extends DomainError {
   readonly code = 'invitation_already_consumed';
 }
+export class SameEmailError extends DomainError {
+  readonly code = 'same_email';
+}
+export class EmailAlreadyInUseError extends DomainError {
+  readonly code = 'email_already_in_use';
+}
+export class TokenRevokedError extends DomainError {
+  readonly code = 'token_revoked';
+}
+export class CannotDeleteAccountLastOwnerError extends DomainError {
+  readonly code = 'cannot_delete_account_last_owner';
+  constructor(
+    public readonly organizations: Array<{
+      organizationId: string;
+      organizationName: string;
+    }>,
+  ) {
+    super('User is the sole owner of one or more organizations');
+  }
+}
