@@ -8,7 +8,10 @@
     "dev": "turbo run dev",
     "lint": "turbo run lint",
     "test": "turbo run test",
-    "clean": "turbo run clean && rm -rf node_modules"
+    "clean": "turbo run clean && rm -rf node_modules",
+    "e2e": "pnpm --filter e2e e2e",
+    "e2e:ui": "pnpm --filter e2e e2e:ui",
+    "e2e:headed": "pnpm --filter e2e e2e:headed"
   },
   "devDependencies": {
     "prettier": "^3.3.3",
