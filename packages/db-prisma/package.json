@@ -18,14 +18,14 @@
     "prisma:push": "prisma db push --schema=./prisma/schema.prisma --skip-generate"
   },
   "dependencies": {
-    "@prisma/client": "^5.22.0",
+    "@prisma/client": "^6.19.3",
     "@repo/core": "workspace:*",
-    "ulid": "^2.3.0"
+    "ulid": "^2.4.0"
   },
   "devDependencies": {
     "@types/node": "^22.19.17",
     "@vitest/coverage-v8": "^2.1.8",
-    "prisma": "^5.22.0",
+    "prisma": "^6.19.3",
     "typescript": "^5.6.3",
     "vitest": "^2.1.8"
   }
