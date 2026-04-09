@@ -170,15 +170,24 @@ describe('SettingsOrganizationPage', () => {
     vi.spyOn(authApi, 'removeMember').mockRejectedValue(
       new ApiError(409, { error: 'cannot_remove_last_owner' }),
     );
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
 
     renderAt('/settings/organization');
     await waitFor(() =>
       expect(screen.getByText('u2')).toBeInTheDocument(),
     );
 
+    // Click "Remover" button to open the ConfirmDialog
     const removerButtons = screen.getAllByRole('button', { name: /remover/i });
     await user.click(removerButtons[0]!);
+
+    // Confirm inside the alertdialog
+    const dialog = await screen.findByRole('alertdialog');
+    const confirmBtn = dialog.querySelector('button[class*="danger"]') ??
+      screen.getAllByRole('button', { name: /remover/i }).find(
+        (btn) => btn.closest('[role="alertdialog"]'),
+      );
+    if (!confirmBtn) throw new Error('confirm button not found in dialog');
+    await user.click(confirmBtn);
 
     await waitFor(() =>
       expect(
@@ -231,28 +240,38 @@ describe('SettingsApiKeysPage', () => {
     await user.type(screen.getByLabelText(/nombre/i), 'Nueva');
     await user.click(screen.getByRole('button', { name: /crear api key/i }));
 
+    // Dialog should show the plain key in a readonly input
     await waitFor(() =>
-      expect(screen.getByText('secret-plain-key-value')).toBeInTheDocument(),
+      expect(screen.getByRole('dialog')).toBeInTheDocument(),
     );
+    expect(screen.getByDisplayValue('secret-plain-key-value')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /entendido/i })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /entendido/i }));
     await waitFor(() =>
-      expect(screen.queryByText('secret-plain-key-value')).not.toBeInTheDocument(),
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     );
   });
 
   it('revokes a key and calls revokeApiKey with orgId and keyId', async () => {
     const user = userEvent.setup();
     vi.spyOn(authApi, 'revokeApiKey').mockResolvedValue({ ok: true });
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
 
     renderAt('/settings/api-keys');
     await waitFor(() =>
       expect(screen.getByText('Producción')).toBeInTheDocument(),
     );
 
+    // Click the "Revocar" button next to the key to open the ConfirmDialog
     await user.click(screen.getByRole('button', { name: /revocar/i }));
+
+    // Confirm inside the alertdialog — find the "Revocar" button within the dialog
+    const dialog = await screen.findByRole('alertdialog');
+    const confirmBtn = Array.from(dialog.querySelectorAll('button')).find(
+      (btn) => /revocar/i.test(btn.textContent ?? ''),
+    );
+    if (!confirmBtn) throw new Error('confirm button not found in dialog');
+    await user.click(confirmBtn);
 
     await waitFor(() => {
       const calls = vi.mocked(authApi.revokeApiKey).mock.calls;
