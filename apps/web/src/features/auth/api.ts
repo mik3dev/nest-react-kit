@@ -1,6 +1,8 @@
 import type {
   AcceptInvitationDto,
   ChangePasswordDto,
+  CreateApiKeyDto,
+  CreateInvitationDto,
   ForgotPasswordDto,
   LoginDto,
   MagicLinkConsumeDto,
@@ -8,6 +10,7 @@ import type {
   RegisterDto,
   ResetPasswordDto,
   SwitchOrganizationDto,
+  UpdateMemberRoleDto,
   UpdateProfileDto,
   VerifyEmailConfirmDto,
 } from '@repo/shared';
@@ -192,6 +195,113 @@ export async function switchOrganization(
     {
       method: 'POST',
       body: input,
+    },
+  );
+}
+
+// --- Organization / Members / API Keys ---
+
+export interface MembershipListItem {
+  id: string;
+  userId: string;
+  organizationId: string;
+  role: 'owner' | 'admin' | 'member';
+  createdAt: string;
+}
+
+export interface MembersResponse {
+  memberships: MembershipListItem[];
+}
+
+export interface ApiKeyListItem {
+  id: string;
+  name: string;
+  prefix: string;
+  scopes: string[];
+  ipAllowlist: string[];
+  expiresAt: string | null;
+  lastUsedAt: string | null;
+  revokedAt: string | null;
+  createdAt: string;
+}
+
+export interface ApiKeysResponse {
+  apiKeys: ApiKeyListItem[];
+}
+
+export interface CreatedApiKey {
+  apiKey: Omit<ApiKeyListItem, 'lastUsedAt' | 'revokedAt'>;
+  plainKey: string;
+}
+
+export async function fetchOrganization(
+  id: string,
+): Promise<{ organization: { id: string; name: string; slug: string }; membership: MembershipListItem }> {
+  return apiFetch(`/organizations/${id}`);
+}
+
+export async function listMembers(orgId: string): Promise<MembersResponse> {
+  return apiFetch<MembersResponse>(`/organizations/${orgId}/members`);
+}
+
+export async function updateMemberRole(
+  orgId: string,
+  membershipId: string,
+  role: UpdateMemberRoleDto['role'],
+): Promise<{ ok: true }> {
+  return apiFetch<{ ok: true }>(
+    `/organizations/${orgId}/members/${membershipId}`,
+    {
+      method: 'PATCH',
+      body: { role },
+    },
+  );
+}
+
+export async function removeMember(
+  orgId: string,
+  membershipId: string,
+): Promise<{ ok: true }> {
+  return apiFetch<{ ok: true }>(
+    `/organizations/${orgId}/members/${membershipId}`,
+    {
+      method: 'DELETE',
+    },
+  );
+}
+
+export async function inviteMember(
+  orgId: string,
+  body: CreateInvitationDto,
+): Promise<{ ok: true }> {
+  return apiFetch<{ ok: true }>(`/organizations/${orgId}/invitations`, {
+    method: 'POST',
+    body,
+  });
+}
+
+export async function listApiKeys(orgId: string): Promise<ApiKeysResponse> {
+  return apiFetch<ApiKeysResponse>(`/organizations/${orgId}/api-keys`);
+}
+
+export async function createApiKey(
+  orgId: string,
+  body: CreateApiKeyDto,
+): Promise<CreatedApiKey> {
+  return apiFetch<CreatedApiKey>(`/organizations/${orgId}/api-keys`, {
+    method: 'POST',
+    body,
+  });
+}
+
+export async function revokeApiKey(
+  orgId: string,
+  keyId: string,
+): Promise<{ ok: true }> {
+  return apiFetch<{ ok: true }>(
+    `/organizations/${orgId}/api-keys/${keyId}`,
+    {
+      method: 'DELETE',
     },
   );
 }
