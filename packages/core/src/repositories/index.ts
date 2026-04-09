@@ -5,3 +5,4 @@ export * from './session-repository.js';
 export * from './api-key-repository.js';
 export * from './verification-token-repository.js';
 export * from './unit-of-work.js';
+export * from './audit-event-repository.js';
