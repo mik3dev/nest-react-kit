@@ -30,3 +30,4 @@ export * from './list-pending-invitations.js';
 export * from './revoke-invitation.js';
 export * from './request-email-change.js';
 export * from './confirm-email-change.js';
+export * from './delete-account.js';
