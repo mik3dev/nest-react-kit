@@ -1,4 +1,6 @@
 export * from './register.dto.js';
+export * from './change-email.dto.js';
+export * from './delete-account.dto.js';
 export * from './login.dto.js';
 export * from './magic-link.dto.js';
 export * from './verify-email.dto.js';
