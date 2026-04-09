@@ -21,7 +21,7 @@ async function setup() {
     lockedUntil: null,
   });
   const useCase = new ConfirmEmailVerification(
-    { users: env.users, verificationTokens: env.verificationTokens },
+    { users: env.users, verificationTokens: env.verificationTokens, uow: env.uow },
     { tokens: env.tokens, clock: env.clock, emailSender: env.emails },
     CONFIG,
   );

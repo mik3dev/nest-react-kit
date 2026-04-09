@@ -4,12 +4,14 @@ import {
   type Id,
   type PasswordHasher,
   type SessionRepository,
+  type UnitOfWork,
   type UserRepository,
 } from '@repo/core';
 
 export interface ChangePasswordRepos {
   users: UserRepository;
   sessions: SessionRepository;
+  uow: UnitOfWork;
 }
 
 export interface ChangePasswordPorts {
@@ -43,7 +45,10 @@ export class ChangePassword {
     if (!ok) throw new InvalidCredentialsError();
 
     const hashedPassword = await this.ports.hasher.hash(input.newPassword);
-    await this.repos.users.update(user.id, { hashedPassword });
-    await this.repos.sessions.deleteAllForUser(user.id);
+
+    await this.repos.uow.run(async () => {
+      await this.repos.users.update(user.id, { hashedPassword });
+      await this.repos.sessions.deleteAllForUser(user.id);
+    });
   }
 }

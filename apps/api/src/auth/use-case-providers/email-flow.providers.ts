@@ -14,6 +14,7 @@ import type {
   PasswordHasher,
   SessionRepository,
   TokenGenerator,
+  UnitOfWork,
   UserRepository,
   VerificationTokenRepository,
 } from '@repo/core';
@@ -22,6 +23,7 @@ import { EnvService } from '../../config/env.service.js';
 import {
   MEMBERSHIP_REPOSITORY,
   SESSION_REPOSITORY,
+  UNIT_OF_WORK,
   USER_REPOSITORY,
   VERIFICATION_TOKEN_REPOSITORY,
 } from '../../database/database.tokens.js';
@@ -120,6 +122,7 @@ export const emailFlowProviders: Provider[] = [
     inject: [
       USER_REPOSITORY,
       VERIFICATION_TOKEN_REPOSITORY,
+      UNIT_OF_WORK,
       TOKEN_GENERATOR,
       CLOCK,
       EMAIL_SENDER,
@@ -128,13 +131,14 @@ export const emailFlowProviders: Provider[] = [
     useFactory: (
       users: UserRepository,
       verificationTokens: VerificationTokenRepository,
+      uow: UnitOfWork,
       tokens: TokenGenerator,
       clock: Clock,
       emailSender: EmailSender,
       env: EnvService,
     ) =>
       new ConfirmEmailVerification(
-        { users, verificationTokens },
+        { users, verificationTokens, uow },
         { tokens, clock, emailSender },
         {
           appName: env.get('EMAIL_APP_NAME'),
