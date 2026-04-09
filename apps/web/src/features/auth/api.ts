@@ -3,6 +3,7 @@ import type {
   ChangePasswordDto,
   CreateApiKeyDto,
   CreateInvitationDto,
+  CreateOrganizationDto,
   ForgotPasswordDto,
   LoginDto,
   MagicLinkConsumeDto,
@@ -304,4 +305,20 @@ export async function revokeApiKey(
       method: 'DELETE',
     },
   );
+}
+
+// --- Create Organization ---
+
+export interface CreatedOrganization {
+  organization: { id: string; name: string; slug: string; isPersonal: boolean };
+  membership: { id: string; role: 'owner' | 'admin' | 'member' };
+}
+
+export async function createOrganization(
+  body: CreateOrganizationDto,
+): Promise<CreatedOrganization> {
+  return apiFetch<CreatedOrganization>('/organizations', {
+    method: 'POST',
+    body,
+  });
 }

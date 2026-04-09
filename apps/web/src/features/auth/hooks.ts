@@ -10,6 +10,7 @@ import type {
   ChangePasswordDto,
   CreateApiKeyDto,
   CreateInvitationDto,
+  CreateOrganizationDto,
   ForgotPasswordDto,
   LoginDto,
   MagicLinkConsumeDto,
@@ -29,6 +30,7 @@ import {
   confirmEmailVerification,
   consumeMagicLink,
   createApiKey,
+  createOrganization,
   deleteSession,
   fetchMe,
   fetchOrganization,
@@ -51,6 +53,7 @@ import {
   updateProfile,
   type ApiKeysResponse,
   type CreatedApiKey,
+  type CreatedOrganization,
   type MeResponse,
   type MembersResponse,
   type SessionsResponse,
@@ -414,6 +417,20 @@ export function useRevokeApiKey(
     mutationFn: (keyId) => revokeApiKey(orgId, keyId),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: API_KEYS_QUERY_KEY(orgId) });
+    },
+  });
+}
+
+export function useCreateOrganization(): UseMutationResult<
+  CreatedOrganization,
+  ApiError,
+  CreateOrganizationDto
+> {
+  const qc = useQueryClient();
+  return useMutation<CreatedOrganization, ApiError, CreateOrganizationDto>({
+    mutationFn: createOrganization,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ME_QUERY_KEY });
     },
   });
 }
