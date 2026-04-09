@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import {
   buildMongooseTestEnv,
+  mongooseSessionAls,
   type MongooseTestEnv,
 } from './helpers/build-mongoose-test-env.js';
 import { MongooseUnitOfWork } from '../src/mongoose-unit-of-work.js';
@@ -12,7 +13,7 @@ describe('MongooseUnitOfWork', () => {
 
   beforeAll(async () => {
     env = await buildMongooseTestEnv();
-    uow = new MongooseUnitOfWork(env.connection);
+    uow = new MongooseUnitOfWork(env.connection, mongooseSessionAls);
   });
 
   afterAll(async () => {

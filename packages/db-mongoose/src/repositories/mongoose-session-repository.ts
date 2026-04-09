@@ -1,4 +1,5 @@
-import type { Connection, Model } from 'mongoose';
+import { AsyncLocalStorage } from 'node:async_hooks';
+import type { ClientSession, Connection, Model, Query } from 'mongoose';
 import { ulid } from 'ulid';
 
 import {
@@ -14,7 +15,10 @@ import { toDomainSession } from '../mappers/session-mapper.js';
 export class MongooseSessionRepository implements SessionRepository {
   private readonly model: Model<SessionDoc>;
 
-  constructor(connection: Connection) {
+  constructor(
+    connection: Connection,
+    private readonly als: AsyncLocalStorage<ClientSession>,
+  ) {
     this.model = connection.model<SessionDoc>(
       'Session',
       sessionModel().schema,
@@ -22,8 +26,15 @@ export class MongooseSessionRepository implements SessionRepository {
     );
   }
 
+  private sessioned<T extends Query<unknown, unknown>>(q: T): T {
+    const session = this.als.getStore();
+    return session ? (q.session(session) as T) : q;
+  }
+
   async findById(id: Id): Promise<Session | null> {
-    const doc = await this.model.findById(id).lean<SessionDoc | null>();
+    const doc = await this.sessioned(
+      this.model.findById(id),
+    ).lean<SessionDoc | null>();
     return doc ? toDomainSession(doc) : null;
   }
 
@@ -31,17 +42,24 @@ export class MongooseSessionRepository implements SessionRepository {
     data: Omit<Session, 'id' | 'createdAt' | 'lastUsedAt'>,
   ): Promise<Session> {
     const now = new Date();
-    const created = await this.model.create({
-      _id: ulid(),
-      userId: data.userId,
-      currentOrganizationId: data.currentOrganizationId,
-      hashedRefreshToken: data.hashedRefreshToken,
-      userAgent: data.userAgent,
-      ip: data.ip,
-      expiresAt: data.expiresAt,
-      createdAt: now,
-      lastUsedAt: now,
-    });
+    const session = this.als.getStore();
+    const [created] = await this.model.create(
+      [
+        {
+          _id: ulid(),
+          userId: data.userId,
+          currentOrganizationId: data.currentOrganizationId,
+          hashedRefreshToken: data.hashedRefreshToken,
+          userAgent: data.userAgent,
+          ip: data.ip,
+          expiresAt: data.expiresAt,
+          createdAt: now,
+          lastUsedAt: now,
+        },
+      ],
+      session ? { session } : {},
+    );
+    if (!created) throw new Error('Session creation returned no document');
     return toDomainSession(created.toObject());
   }
 
@@ -62,31 +80,47 @@ export class MongooseSessionRepository implements SessionRepository {
     if (patch.expiresAt !== undefined) $set.expiresAt = patch.expiresAt;
     if (patch.lastUsedAt !== undefined) $set.lastUsedAt = patch.lastUsedAt;
 
-    const doc = await this.model
-      .findByIdAndUpdate(id, { $set }, { new: true })
-      .lean<SessionDoc | null>();
+    const doc = await this.sessioned(
+      this.model.findByIdAndUpdate(id, { $set }, { new: true }),
+    ).lean<SessionDoc | null>();
 
     if (!doc) throw new SessionNotFoundError();
     return toDomainSession(doc);
   }
 
   async touch(id: Id): Promise<void> {
-    const doc = await this.model
-      .findByIdAndUpdate(id, { $set: { lastUsedAt: new Date() } }, { new: true })
-      .lean<SessionDoc | null>();
+    const doc = await this.sessioned(
+      this.model.findByIdAndUpdate(
+        id,
+        { $set: { lastUsedAt: new Date() } },
+        { new: true },
+      ),
+    ).lean<SessionDoc | null>();
     if (!doc) throw new SessionNotFoundError();
   }
 
   async delete(id: Id): Promise<void> {
-    await this.model.deleteOne({ _id: id });
+    const session = this.als.getStore();
+    if (session) {
+      await this.model.deleteOne({ _id: id }, { session });
+    } else {
+      await this.model.deleteOne({ _id: id });
+    }
   }
 
   async deleteAllForUser(userId: Id): Promise<void> {
-    await this.model.deleteMany({ userId });
+    const session = this.als.getStore();
+    if (session) {
+      await this.model.deleteMany({ userId }, { session });
+    } else {
+      await this.model.deleteMany({ userId });
+    }
   }
 
   async listByUser(userId: Id): Promise<Session[]> {
-    const docs = await this.model.find({ userId }).lean<SessionDoc[]>();
+    const docs = await this.sessioned(
+      this.model.find({ userId }),
+    ).lean<SessionDoc[]>();
     return docs.map(toDomainSession);
   }
 }

@@ -1,4 +1,5 @@
-import type { Connection, Model } from 'mongoose';
+import { AsyncLocalStorage } from 'node:async_hooks';
+import type { ClientSession, Connection, Model, Query } from 'mongoose';
 import { ulid } from 'ulid';
 
 import {
@@ -17,7 +18,10 @@ import { toDomainOrganization } from '../mappers/organization-mapper.js';
 export class MongooseOrganizationRepository implements OrganizationRepository {
   private readonly model: Model<OrganizationDoc>;
 
-  constructor(connection: Connection) {
+  constructor(
+    connection: Connection,
+    private readonly als: AsyncLocalStorage<ClientSession>,
+  ) {
     this.model = connection.model<OrganizationDoc>(
       'Organization',
       organizationModel().schema,
@@ -25,13 +29,22 @@ export class MongooseOrganizationRepository implements OrganizationRepository {
     );
   }
 
+  private sessioned<T extends Query<unknown, unknown>>(q: T): T {
+    const session = this.als.getStore();
+    return session ? (q.session(session) as T) : q;
+  }
+
   async findById(id: Id): Promise<Organization | null> {
-    const doc = await this.model.findById(id).lean<OrganizationDoc | null>();
+    const doc = await this.sessioned(
+      this.model.findById(id),
+    ).lean<OrganizationDoc | null>();
     return doc ? toDomainOrganization(doc) : null;
   }
 
   async findBySlug(slug: string): Promise<Organization | null> {
-    const doc = await this.model.findOne({ slug }).lean<OrganizationDoc | null>();
+    const doc = await this.sessioned(
+      this.model.findOne({ slug }),
+    ).lean<OrganizationDoc | null>();
     return doc ? toDomainOrganization(doc) : null;
   }
 
@@ -39,14 +52,21 @@ export class MongooseOrganizationRepository implements OrganizationRepository {
     data: Omit<Organization, 'id' | 'createdAt' | 'updatedAt'>,
   ): Promise<Organization> {
     const now = new Date();
-    const created = await this.model.create({
-      _id: ulid(),
-      name: data.name,
-      slug: data.slug,
-      isPersonal: data.isPersonal,
-      createdAt: now,
-      updatedAt: now,
-    });
+    const session = this.als.getStore();
+    const [created] = await this.model.create(
+      [
+        {
+          _id: ulid(),
+          name: data.name,
+          slug: data.slug,
+          isPersonal: data.isPersonal,
+          createdAt: now,
+          updatedAt: now,
+        },
+      ],
+      session ? { session } : {},
+    );
+    if (!created) throw new Error('Organization creation returned no document');
     return toDomainOrganization(created.toObject());
   }
 
@@ -59,15 +79,20 @@ export class MongooseOrganizationRepository implements OrganizationRepository {
     if (patch.slug !== undefined) $set.slug = patch.slug;
     if (patch.isPersonal !== undefined) $set.isPersonal = patch.isPersonal;
 
-    const doc = await this.model
-      .findByIdAndUpdate(id, { $set }, { new: true, timestamps: true })
-      .lean<OrganizationDoc | null>();
+    const doc = await this.sessioned(
+      this.model.findByIdAndUpdate(id, { $set }, { new: true, timestamps: true }),
+    ).lean<OrganizationDoc | null>();
 
     if (!doc) throw new OrganizationNotFoundError();
     return toDomainOrganization(doc);
   }
 
   async delete(id: Id): Promise<void> {
-    await this.model.deleteOne({ _id: id });
+    const session = this.als.getStore();
+    if (session) {
+      await this.model.deleteOne({ _id: id }, { session });
+    } else {
+      await this.model.deleteOne({ _id: id });
+    }
   }
 }
