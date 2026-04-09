@@ -3,6 +3,7 @@ import { DeterministicTokenGenerator } from './deterministic-token-generator.js'
 import { FakePasswordHasher } from './fake-password-hasher.js';
 import { FixedClock } from './fixed-clock.js';
 import { InMemoryApiKeyRepository } from './in-memory-api-key-repository.js';
+import { InMemoryAuditEventRepository } from './in-memory-audit-event-repository.js';
 import { InMemoryMembershipRepository } from './in-memory-membership-repository.js';
 import { InMemoryOrganizationRepository } from './in-memory-organization-repository.js';
 import { InMemorySessionRepository } from './in-memory-session-repository.js';
@@ -18,6 +19,7 @@ export interface TestEnv {
   sessions: InMemorySessionRepository;
   apiKeys: InMemoryApiKeyRepository;
   verificationTokens: InMemoryVerificationTokenRepository;
+  auditEvents: InMemoryAuditEventRepository;
   uow: InMemoryUnitOfWork;
   hasher: FakePasswordHasher;
   tokens: DeterministicTokenGenerator;
@@ -40,6 +42,7 @@ export function buildTestEnv(options: BuildTestEnvOptions = {}): TestEnv {
     sessions: new InMemorySessionRepository(),
     apiKeys: new InMemoryApiKeyRepository(),
     verificationTokens: new InMemoryVerificationTokenRepository(),
+    auditEvents: new InMemoryAuditEventRepository(),
     uow: new InMemoryUnitOfWork(),
     hasher: new FakePasswordHasher(),
     tokens: new DeterministicTokenGenerator(),
