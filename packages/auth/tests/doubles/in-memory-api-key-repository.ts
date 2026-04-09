@@ -48,4 +48,12 @@ export class InMemoryApiKeyRepository implements ApiKeyRepository {
     if (!existing) return;
     this.apiKeys.set(id, { ...existing, revokedAt: new Date() });
   }
+
+  async deleteByCreatedByUserId(userId: Id): Promise<void> {
+    for (const [id, key] of this.apiKeys.entries()) {
+      if (key.createdByUserId === userId) {
+        this.apiKeys.delete(id);
+      }
+    }
+  }
 }
