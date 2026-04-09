@@ -17,6 +17,7 @@ export function toDomainVerificationToken(
     metadata: parseMetadata(row.metadata),
     expiresAt: row.expiresAt,
     consumedAt: row.consumedAt,
+    revokedAt: row.revokedAt,
     createdAt: row.createdAt,
   };
 }

@@ -1,11 +1,13 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import type {
+  OrganizationRepository,
   UserRepository,
   VerificationTokenRepository,
 } from '@repo/core';
 
 export interface VerificationTokenRepositoryTestContext {
   users: UserRepository;
+  organizations: OrganizationRepository;
   verificationTokens: VerificationTokenRepository;
   reset: () => Promise<void>;
   teardown: () => Promise<void>;
@@ -22,6 +24,18 @@ async function seedUser(
     emailVerifiedAt: null,
     failedLoginAttempts: 0,
     lockedUntil: null,
+  });
+}
+
+let orgCounter = 0;
+async function seedOrg(
+  ctx: VerificationTokenRepositoryTestContext,
+) {
+  orgCounter += 1;
+  return ctx.organizations.create({
+    name: `Org ${orgCounter}`,
+    slug: `org-contract-${orgCounter}`,
+    isPersonal: false,
   });
 }
 
@@ -204,8 +218,9 @@ export function describeVerificationTokenRepositoryContract(
 
     describe('listPendingByOrganizationAndPurpose', () => {
       it('returns empty array when no invitations exist', async () => {
+        const org = await seedOrg(ctx);
         const result = await ctx.verificationTokens.listPendingByOrganizationAndPurpose(
-          'org-none',
+          org.id,
           'organization_invitation',
           new Date(),
         );
@@ -213,18 +228,19 @@ export function describeVerificationTokenRepositoryContract(
       });
 
       it('returns one pending invitation', async () => {
+        const org = await seedOrg(ctx);
         const now = new Date();
         const created = await ctx.verificationTokens.create({
           purpose: 'organization_invitation',
-          hashedToken: 'pending-inv-1',
+          hashedToken: `pending-inv-${org.id}`,
           userId: null,
           email: 'invited@example.com',
-          organizationId: 'org-list-1',
+          organizationId: org.id,
           metadata: { role: 'member', inviterUserId: 'u1' },
           expiresAt: new Date(now.getTime() + 86_400_000),
         });
         const result = await ctx.verificationTokens.listPendingByOrganizationAndPurpose(
-          'org-list-1',
+          org.id,
           'organization_invitation',
           now,
         );
@@ -234,19 +250,20 @@ export function describeVerificationTokenRepositoryContract(
       });
 
       it('filters out consumed invitations', async () => {
+        const org = await seedOrg(ctx);
         const now = new Date();
         const created = await ctx.verificationTokens.create({
           purpose: 'organization_invitation',
-          hashedToken: 'consumed-inv-2',
+          hashedToken: `consumed-inv-${org.id}`,
           userId: null,
           email: 'consumed@example.com',
-          organizationId: 'org-list-2',
+          organizationId: org.id,
           metadata: {},
           expiresAt: new Date(now.getTime() + 86_400_000),
         });
         await ctx.verificationTokens.consume(created.id);
         const result = await ctx.verificationTokens.listPendingByOrganizationAndPurpose(
-          'org-list-2',
+          org.id,
           'organization_invitation',
           now,
         );
@@ -254,19 +271,20 @@ export function describeVerificationTokenRepositoryContract(
       });
 
       it('filters out revoked invitations', async () => {
+        const org = await seedOrg(ctx);
         const now = new Date();
         const created = await ctx.verificationTokens.create({
           purpose: 'organization_invitation',
-          hashedToken: 'revoked-inv-3',
+          hashedToken: `revoked-inv-${org.id}`,
           userId: null,
           email: 'revoked@example.com',
-          organizationId: 'org-list-3',
+          organizationId: org.id,
           metadata: {},
           expiresAt: new Date(now.getTime() + 86_400_000),
         });
         await ctx.verificationTokens.revoke(created.id, now);
         const result = await ctx.verificationTokens.listPendingByOrganizationAndPurpose(
-          'org-list-3',
+          org.id,
           'organization_invitation',
           now,
         );
@@ -274,18 +292,19 @@ export function describeVerificationTokenRepositoryContract(
       });
 
       it('filters out expired invitations', async () => {
+        const org = await seedOrg(ctx);
         const now = new Date();
         await ctx.verificationTokens.create({
           purpose: 'organization_invitation',
-          hashedToken: 'expired-inv-4',
+          hashedToken: `expired-inv-${org.id}`,
           userId: null,
           email: 'expired@example.com',
-          organizationId: 'org-list-4',
+          organizationId: org.id,
           metadata: {},
           expiresAt: new Date(now.getTime() - 1_000),
         });
         const result = await ctx.verificationTokens.listPendingByOrganizationAndPurpose(
-          'org-list-4',
+          org.id,
           'organization_invitation',
           now,
         );
@@ -293,18 +312,20 @@ export function describeVerificationTokenRepositoryContract(
       });
 
       it('filters out invitations for another organization', async () => {
+        const orgA = await seedOrg(ctx);
+        const orgB = await seedOrg(ctx);
         const now = new Date();
         await ctx.verificationTokens.create({
           purpose: 'organization_invitation',
-          hashedToken: 'other-org-inv-5',
+          hashedToken: `other-org-inv-${orgA.id}`,
           userId: null,
           email: 'other@example.com',
-          organizationId: 'org-other-5',
+          organizationId: orgA.id,
           metadata: {},
           expiresAt: new Date(now.getTime() + 86_400_000),
         });
         const result = await ctx.verificationTokens.listPendingByOrganizationAndPurpose(
-          'org-list-5',
+          orgB.id,
           'organization_invitation',
           now,
         );
@@ -312,19 +333,20 @@ export function describeVerificationTokenRepositoryContract(
       });
 
       it('filters out tokens with different purpose', async () => {
+        const org = await seedOrg(ctx);
         const now = new Date();
         const user = await seedUser(ctx, '-purpose');
         await ctx.verificationTokens.create({
           purpose: 'magic_link',
-          hashedToken: 'magic-link-inv-6',
+          hashedToken: `magic-link-inv-${org.id}`,
           userId: user.id,
           email: null,
-          organizationId: 'org-list-6',
+          organizationId: org.id,
           metadata: {},
           expiresAt: new Date(now.getTime() + 86_400_000),
         });
         const result = await ctx.verificationTokens.listPendingByOrganizationAndPurpose(
-          'org-list-6',
+          org.id,
           'organization_invitation',
           now,
         );
@@ -334,13 +356,14 @@ export function describeVerificationTokenRepositoryContract(
 
     describe('revoke', () => {
       it('marks revokedAt on the token', async () => {
+        const org = await seedOrg(ctx);
         const now = new Date();
         const created = await ctx.verificationTokens.create({
           purpose: 'organization_invitation',
-          hashedToken: 'to-revoke-1',
+          hashedToken: `to-revoke-${org.id}`,
           userId: null,
           email: 'revokeme@example.com',
-          organizationId: 'org-revoke-1',
+          organizationId: org.id,
           metadata: {},
           expiresAt: new Date(now.getTime() + 86_400_000),
         });
