@@ -14,6 +14,7 @@ export function toDomainVerificationToken(
     metadata: { ...(doc.metadata ?? {}) },
     expiresAt: doc.expiresAt,
     consumedAt: doc.consumedAt,
+    revokedAt: doc.revokedAt ?? null,
     createdAt: doc.createdAt,
   };
 }

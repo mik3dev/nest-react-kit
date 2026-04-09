@@ -16,6 +16,7 @@ export interface VerificationTokenDoc {
   metadata: Record<string, unknown>;
   expiresAt: Date;
   consumedAt: Date | null;
+  revokedAt: Date | null;
   createdAt: Date;
 }
 
@@ -39,6 +40,7 @@ const verificationTokenSchema = new Schema<VerificationTokenDoc>(
     metadata: { type: Schema.Types.Mixed, required: true, default: {} },
     expiresAt: { type: Date, required: true, index: true },
     consumedAt: { type: Date, default: null },
+    revokedAt: { type: Date, default: null },
     createdAt: { type: Date, required: true, default: () => new Date() },
   },
   { _id: false, versionKey: false, timestamps: false, minimize: false },

@@ -3,6 +3,7 @@ import { ulid } from 'ulid';
 
 import {
   type Id,
+  type Timestamp,
   type VerificationPurpose,
   type VerificationToken,
   type VerificationTokenRepository,
@@ -42,7 +43,7 @@ export class MongooseVerificationTokenRepository
   }
 
   async create(
-    data: Omit<VerificationToken, 'id' | 'createdAt' | 'consumedAt'>,
+    data: Omit<VerificationToken, 'id' | 'createdAt' | 'consumedAt' | 'revokedAt'>,
   ): Promise<VerificationToken> {
     const created = await this.model.create({
       _id: ulid(),
@@ -79,6 +80,30 @@ export class MongooseVerificationTokenRepository
       userId,
       purpose,
       consumedAt: null,
+    });
+  }
+
+  async listPendingByOrganizationAndPurpose(
+    organizationId: Id,
+    purpose: VerificationPurpose,
+    now: Timestamp,
+  ): Promise<VerificationToken[]> {
+    const docs = await this.model
+      .find({
+        organizationId,
+        purpose,
+        consumedAt: null,
+        $or: [{ revokedAt: null }, { revokedAt: { $exists: false } }],
+        expiresAt: { $gt: now },
+      })
+      .sort({ createdAt: -1 })
+      .lean<VerificationTokenDoc[]>();
+    return docs.map(toDomainVerificationToken);
+  }
+
+  async revoke(id: Id, revokedAt: Timestamp): Promise<void> {
+    await this.model.findByIdAndUpdate(id, {
+      $set: { revokedAt },
     });
   }
 }
