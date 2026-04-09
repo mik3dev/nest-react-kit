@@ -1,6 +1,7 @@
 import { ulid } from 'ulid';
 import {
   type Id,
+  type Timestamp,
   type VerificationPurpose,
   type VerificationToken,
   type VerificationTokenRepository,
@@ -30,7 +31,7 @@ export class PrismaVerificationTokenRepository
   }
 
   async create(
-    data: Omit<VerificationToken, 'id' | 'createdAt' | 'consumedAt'>,
+    data: Omit<VerificationToken, 'id' | 'createdAt' | 'consumedAt' | 'revokedAt'>,
   ): Promise<VerificationToken> {
     const row = await this.client.verificationToken.create({
       data: {
@@ -76,5 +77,34 @@ export class PrismaVerificationTokenRepository
         consumedAt: null,
       },
     });
+  }
+
+  async listPendingByOrganizationAndPurpose(
+    organizationId: Id,
+    purpose: VerificationPurpose,
+    now: Timestamp,
+  ): Promise<VerificationToken[]> {
+    const rows = await this.client.verificationToken.findMany({
+      where: {
+        organizationId,
+        purpose,
+        consumedAt: null,
+        revokedAt: null,
+        expiresAt: { gt: now },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+    return rows.map(toDomainVerificationToken);
+  }
+
+  async revoke(id: Id, revokedAt: Timestamp): Promise<void> {
+    try {
+      await this.client.verificationToken.update({
+        where: { id },
+        data: { revokedAt },
+      });
+    } catch {
+      // idempotent on missing
+    }
   }
 }

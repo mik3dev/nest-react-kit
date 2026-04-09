@@ -241,6 +241,131 @@ describe('Organization controllers — full flow', () => {
     });
   });
 
+  describe('GET /organizations/:id/invitations', () => {
+    it('owner can list pending invitations and sees newly created one', async () => {
+      // create an invitation first
+      await request(env.app.getHttpServer())
+        .post(`/organizations/${orgId}/invitations`)
+        .set('Cookie', [owner.rawCookie])
+        .set('x-csrf-token', owner.csrfToken)
+        .send({ email: 'listtest@example.com', role: 'member' })
+        .expect(202);
+
+      const response = await request(env.app.getHttpServer())
+        .get(`/organizations/${orgId}/invitations`)
+        .set('Cookie', [owner.rawCookie]);
+      expect(response.status).toBe(200);
+      expect(Array.isArray(response.body.invitations)).toBe(true);
+      const found = response.body.invitations.find(
+        (i: { email: string }) => i.email === 'listtest@example.com',
+      );
+      expect(found).toBeDefined();
+      expect(found).toHaveProperty('id');
+      expect(found).toHaveProperty('role');
+      expect(found).toHaveProperty('expiresAt');
+    });
+
+    it('non-member gets 403', async () => {
+      const response = await request(env.app.getHttpServer())
+        .get(`/organizations/${orgId}/invitations`)
+        .set('Cookie', [other.rawCookie]);
+      expect(response.status).toBe(403);
+    });
+  });
+
+  describe('DELETE /organizations/:id/invitations/:invitationId', () => {
+    it('owner creates then revokes an invitation — list no longer shows it', async () => {
+      await request(env.app.getHttpServer())
+        .post(`/organizations/${orgId}/invitations`)
+        .set('Cookie', [owner.rawCookie])
+        .set('x-csrf-token', owner.csrfToken)
+        .send({ email: 'revoketest@example.com', role: 'admin' })
+        .expect(202);
+
+      const listBefore = await request(env.app.getHttpServer())
+        .get(`/organizations/${orgId}/invitations`)
+        .set('Cookie', [owner.rawCookie]);
+      const inv = listBefore.body.invitations.find(
+        (i: { email: string }) => i.email === 'revoketest@example.com',
+      );
+      expect(inv).toBeDefined();
+
+      const revokeResp = await request(env.app.getHttpServer())
+        .delete(`/organizations/${orgId}/invitations/${inv.id}`)
+        .set('Cookie', [owner.rawCookie])
+        .set('x-csrf-token', owner.csrfToken);
+      expect(revokeResp.status).toBe(200);
+      expect(revokeResp.body).toEqual({ ok: true });
+
+      const listAfter = await request(env.app.getHttpServer())
+        .get(`/organizations/${orgId}/invitations`)
+        .set('Cookie', [owner.rawCookie]);
+      const gone = listAfter.body.invitations.find(
+        (i: { email: string }) => i.email === 'revoketest@example.com',
+      );
+      expect(gone).toBeUndefined();
+    });
+
+    it('second DELETE on same invitation is idempotent (200)', async () => {
+      await request(env.app.getHttpServer())
+        .post(`/organizations/${orgId}/invitations`)
+        .set('Cookie', [owner.rawCookie])
+        .set('x-csrf-token', owner.csrfToken)
+        .send({ email: 'idempotent@example.com', role: 'member' })
+        .expect(202);
+
+      const list = await request(env.app.getHttpServer())
+        .get(`/organizations/${orgId}/invitations`)
+        .set('Cookie', [owner.rawCookie]);
+      const inv = list.body.invitations.find(
+        (i: { email: string }) => i.email === 'idempotent@example.com',
+      );
+
+      await request(env.app.getHttpServer())
+        .delete(`/organizations/${orgId}/invitations/${inv.id}`)
+        .set('Cookie', [owner.rawCookie])
+        .set('x-csrf-token', owner.csrfToken)
+        .expect(200);
+
+      const resp2 = await request(env.app.getHttpServer())
+        .delete(`/organizations/${orgId}/invitations/${inv.id}`)
+        .set('Cookie', [owner.rawCookie])
+        .set('x-csrf-token', owner.csrfToken);
+      expect(resp2.status).toBe(200);
+    });
+
+    it('returns 404 for unknown invitation ID', async () => {
+      const response = await request(env.app.getHttpServer())
+        .delete(`/organizations/${orgId}/invitations/nonexistent-id`)
+        .set('Cookie', [owner.rawCookie])
+        .set('x-csrf-token', owner.csrfToken);
+      expect(response.status).toBe(404);
+      expect(response.body.error).toBe('invitation_not_found');
+    });
+
+    it('returns 403 when a non-member tries to revoke', async () => {
+      await request(env.app.getHttpServer())
+        .post(`/organizations/${orgId}/invitations`)
+        .set('Cookie', [owner.rawCookie])
+        .set('x-csrf-token', owner.csrfToken)
+        .send({ email: 'forbidden@example.com', role: 'member' })
+        .expect(202);
+
+      const list = await request(env.app.getHttpServer())
+        .get(`/organizations/${orgId}/invitations`)
+        .set('Cookie', [owner.rawCookie]);
+      const inv = list.body.invitations.find(
+        (i: { email: string }) => i.email === 'forbidden@example.com',
+      );
+
+      const response = await request(env.app.getHttpServer())
+        .delete(`/organizations/${orgId}/invitations/${inv.id}`)
+        .set('Cookie', [other.rawCookie])
+        .set('x-csrf-token', other.csrfToken);
+      expect(response.status).toBe(403);
+    });
+  });
+
   describe('POST /auth/invitations/accept — unknown token', () => {
     it('returns 410 token_not_found', async () => {
       const response = await request(env.app.getHttpServer())

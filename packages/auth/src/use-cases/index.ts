@@ -26,3 +26,5 @@ export * from './list-user-sessions.js';
 export * from './get-my-profile.js';
 export * from './get-organization.js';
 export * from './update-organization.js';
+export * from './list-pending-invitations.js';
+export * from './revoke-invitation.js';

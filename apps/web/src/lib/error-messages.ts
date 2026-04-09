@@ -21,6 +21,8 @@ const MESSAGES: Record<string, string> = {
   insufficient_permissions: 'No tienes permisos suficientes para esta acción.',
   cannot_modify_personal_organization: 'No puedes modificar una organización personal.',
   invalid_organization_name: 'El nombre de la organización no es válido.',
+  invitation_not_found: 'Invitación no encontrada.',
+  invitation_already_consumed: 'Esta invitación ya fue aceptada por el invitado.',
   throttled: 'Demasiados intentos. Intenta de nuevo en unos minutos.',
 };
 

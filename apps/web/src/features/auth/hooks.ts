@@ -38,6 +38,7 @@ import {
   inviteMember,
   listApiKeys,
   listMembers,
+  listPendingInvitations,
   listSessions,
   login,
   logout,
@@ -48,6 +49,7 @@ import {
   requestMagicLink,
   resetPassword,
   revokeApiKey,
+  revokeInvitation,
   switchOrganization,
   updateMemberRole,
   updateOrganization,
@@ -58,6 +60,7 @@ import {
   type MeResponse,
   type MembersResponse,
   type OrganizationResponse,
+  type PendingInvitationsResponse,
   type SessionsResponse,
 } from './api.js';
 
@@ -335,6 +338,8 @@ export const MEMBERS_QUERY_KEY = (orgId: string) =>
   ['organization', orgId, 'members'] as const;
 export const API_KEYS_QUERY_KEY = (orgId: string) =>
   ['organization', orgId, 'api-keys'] as const;
+export const INVITATIONS_QUERY_KEY = (orgId: string) =>
+  ['organization', orgId, 'invitations'] as const;
 
 export function useOrganization(
   id: string,
@@ -384,8 +389,34 @@ export function useRemoveMember(
 export function useInviteMember(
   orgId: string,
 ): UseMutationResult<{ ok: true }, ApiError, CreateInvitationDto> {
+  const qc = useQueryClient();
   return useMutation<{ ok: true }, ApiError, CreateInvitationDto>({
     mutationFn: (body) => inviteMember(orgId, body),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: INVITATIONS_QUERY_KEY(orgId) });
+    },
+  });
+}
+
+export function usePendingInvitations(
+  orgId: string,
+): UseQueryResult<PendingInvitationsResponse, ApiError> {
+  return useQuery<PendingInvitationsResponse, ApiError>({
+    queryKey: INVITATIONS_QUERY_KEY(orgId),
+    queryFn: () => listPendingInvitations(orgId),
+    enabled: orgId.length > 0,
+  });
+}
+
+export function useRevokeInvitation(
+  orgId: string,
+): UseMutationResult<{ ok: true }, ApiError, string> {
+  const qc = useQueryClient();
+  return useMutation<{ ok: true }, ApiError, string>({
+    mutationFn: (invitationId) => revokeInvitation(orgId, invitationId),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: INVITATIONS_QUERY_KEY(orgId) });
+    },
   });
 }
 

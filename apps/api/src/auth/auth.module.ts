@@ -24,6 +24,7 @@ import { SessionAuthGuard } from './guards/session-auth.guard.js';
 import { apiKeyProviders } from './use-case-providers/api-key.providers.js';
 import { emailFlowProviders } from './use-case-providers/email-flow.providers.js';
 import { identityProviders } from './use-case-providers/identity.providers.js';
+import { invitationProviders } from './use-case-providers/invitation.providers.js';
 import { organizationProviders } from './use-case-providers/organization.providers.js';
 
 const guardProviders: Provider[] = [
@@ -65,6 +66,7 @@ const providers: Provider[] = [
   ...identityProviders,
   ...emailFlowProviders,
   ...organizationProviders,
+  ...invitationProviders,
   ...apiKeyProviders,
   ...guardProviders,
   { provide: APP_GUARD, useExisting: AnyAuthGuard },
@@ -87,6 +89,7 @@ const providers: Provider[] = [
     ...identityProviders,
     ...emailFlowProviders,
     ...organizationProviders,
+    ...invitationProviders,
     ...apiKeyProviders,
     SessionAuthGuard,
     ApiKeyAuthGuard,

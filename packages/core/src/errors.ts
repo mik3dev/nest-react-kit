@@ -72,3 +72,9 @@ export class InsufficientPermissionsError extends DomainError {
 export class CannotModifyPersonalOrganizationError extends DomainError {
   readonly code = 'cannot_modify_personal_organization';
 }
+export class InvitationNotFoundError extends DomainError {
+  readonly code = 'invitation_not_found';
+}
+export class InvitationAlreadyConsumedError extends DomainError {
+  readonly code = 'invitation_already_consumed';
+}
