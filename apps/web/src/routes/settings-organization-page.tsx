@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { ArrowRightLeft } from 'lucide-react';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import {
@@ -35,6 +36,7 @@ import {
   usePendingInvitations,
   useRemoveMember,
   useRevokeInvitation,
+  useTransferOwnership,
   useUpdateMemberRole,
   useUpdateOrganization,
 } from '../features/auth/hooks.js';
@@ -133,9 +135,12 @@ export function SettingsOrganizationPage() {
   const inviteMutation = useInviteMember(orgId);
   const revokeInvitationMutation = useRevokeInvitation(orgId);
 
+  const transferOwnershipMutation = useTransferOwnership(orgId);
+
   const [inviteSuccess, setInviteSuccess] = useState(false);
   const [pendingRemove, setPendingRemove] = useState<MemberListItem | null>(null);
   const [pendingRevokeInvitation, setPendingRevokeInvitation] = useState<PendingInvitationListItem | null>(null);
+  const [pendingTransfer, setPendingTransfer] = useState<MemberListItem | null>(null);
 
   const {
     register,
@@ -173,6 +178,13 @@ export function SettingsOrganizationPage() {
     if (!pendingRevokeInvitation) return;
     revokeInvitationMutation.mutate(pendingRevokeInvitation.id, {
       onSuccess: () => setPendingRevokeInvitation(null),
+    });
+  };
+
+  const handleTransferOwnership = () => {
+    if (!pendingTransfer) return;
+    transferOwnershipMutation.mutate({ membershipId: pendingTransfer.id }, {
+      onSuccess: () => setPendingTransfer(null),
     });
   };
 
@@ -219,6 +231,22 @@ export function SettingsOrganizationPage() {
         variant="danger"
         onConfirm={handleRevokeInvitation}
         isPending={revokeInvitationMutation.isPending}
+      />
+
+      {/* Confirm transfer ownership dialog */}
+      <ConfirmDialog
+        open={pendingTransfer !== null}
+        onOpenChange={(open) => { if (!open) setPendingTransfer(null); }}
+        title="Transferir ownership"
+        description={
+          pendingTransfer
+            ? `Transferirás el ownership de ${orgName} a ${pendingTransfer.email}. Tú pasarás a ser admin.`
+            : ''
+        }
+        confirmLabel="Transferir"
+        variant="danger"
+        onConfirm={handleTransferOwnership}
+        isPending={transferOwnershipMutation.isPending}
       />
 
       {/* Card 1: Tu organización */}
@@ -325,6 +353,18 @@ export function SettingsOrganizationPage() {
                         ))}
                       </SelectContent>
                     </Select>
+                    {!isCurrentUser && isOwner && !isPersonal && m.role !== 'owner' ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        disabled={transferOwnershipMutation.isPending}
+                        onClick={() => setPendingTransfer(m)}
+                        title="Transferir ownership"
+                        aria-label={`Transferir ownership a ${m.email}`}
+                      >
+                        <ArrowRightLeft className="h-4 w-4" />
+                      </Button>
+                    ) : null}
                     {!isCurrentUser ? (
                       <Button
                         variant="danger"
@@ -353,6 +393,14 @@ export function SettingsOrganizationPage() {
             <Alert variant="danger">
               <AlertDescription>
                 {errorMessage(removeMemberMutation.error)}
+              </AlertDescription>
+            </Alert>
+          ) : null}
+
+          {transferOwnershipMutation.isError ? (
+            <Alert variant="danger">
+              <AlertDescription>
+                {errorMessage(transferOwnershipMutation.error)}
               </AlertDescription>
             </Alert>
           ) : null}
