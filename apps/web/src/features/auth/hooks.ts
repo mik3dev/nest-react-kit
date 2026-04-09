@@ -8,6 +8,8 @@ import {
 import type {
   AcceptInvitationDto,
   ChangePasswordDto,
+  CreateApiKeyDto,
+  CreateInvitationDto,
   ForgotPasswordDto,
   LoginDto,
   MagicLinkConsumeDto,
@@ -15,6 +17,7 @@ import type {
   RegisterDto,
   ResetPasswordDto,
   SwitchOrganizationDto,
+  UpdateMemberRoleDto,
   UpdateProfileDto,
   VerifyEmailConfirmDto,
 } from '@repo/shared';
@@ -25,20 +28,31 @@ import {
   changePassword,
   confirmEmailVerification,
   consumeMagicLink,
+  createApiKey,
   deleteSession,
   fetchMe,
+  fetchOrganization,
   forgotPassword,
+  inviteMember,
+  listApiKeys,
+  listMembers,
   listSessions,
   login,
   logout,
   logoutAll,
   register,
+  removeMember,
   requestEmailVerificationAuthenticated,
   requestMagicLink,
   resetPassword,
+  revokeApiKey,
   switchOrganization,
+  updateMemberRole,
   updateProfile,
+  type ApiKeysResponse,
+  type CreatedApiKey,
   type MeResponse,
+  type MembersResponse,
   type SessionsResponse,
 } from './api.js';
 
@@ -305,6 +319,101 @@ export function useSwitchOrganization(): UseMutationResult<
     mutationFn: switchOrganization,
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ME_QUERY_KEY });
+    },
+  });
+}
+
+// --- Organization / Members / API Keys query keys and hooks ---
+
+export const ORG_QUERY_KEY = (id: string) => ['organization', id] as const;
+export const MEMBERS_QUERY_KEY = (orgId: string) =>
+  ['organization', orgId, 'members'] as const;
+export const API_KEYS_QUERY_KEY = (orgId: string) =>
+  ['organization', orgId, 'api-keys'] as const;
+
+export function useOrganization(
+  id: string,
+): UseQueryResult<{ organization: { id: string; name: string; slug: string }; membership: import('./api.js').MembershipListItem }, ApiError> {
+  return useQuery({
+    queryKey: ORG_QUERY_KEY(id),
+    queryFn: () => fetchOrganization(id),
+    enabled: id.length > 0,
+  });
+}
+
+export function useMembers(
+  orgId: string,
+): UseQueryResult<MembersResponse, ApiError> {
+  return useQuery<MembersResponse, ApiError>({
+    queryKey: MEMBERS_QUERY_KEY(orgId),
+    queryFn: () => listMembers(orgId),
+    enabled: orgId.length > 0,
+  });
+}
+
+export function useUpdateMemberRole(
+  orgId: string,
+): UseMutationResult<{ ok: true }, ApiError, { membershipId: string; role: UpdateMemberRoleDto['role'] }> {
+  const qc = useQueryClient();
+  return useMutation<{ ok: true }, ApiError, { membershipId: string; role: UpdateMemberRoleDto['role'] }>({
+    mutationFn: ({ membershipId, role }) =>
+      updateMemberRole(orgId, membershipId, role),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: MEMBERS_QUERY_KEY(orgId) });
+    },
+  });
+}
+
+export function useRemoveMember(
+  orgId: string,
+): UseMutationResult<{ ok: true }, ApiError, string> {
+  const qc = useQueryClient();
+  return useMutation<{ ok: true }, ApiError, string>({
+    mutationFn: (membershipId) => removeMember(orgId, membershipId),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: MEMBERS_QUERY_KEY(orgId) });
+    },
+  });
+}
+
+export function useInviteMember(
+  orgId: string,
+): UseMutationResult<{ ok: true }, ApiError, CreateInvitationDto> {
+  return useMutation<{ ok: true }, ApiError, CreateInvitationDto>({
+    mutationFn: (body) => inviteMember(orgId, body),
+  });
+}
+
+export function useApiKeys(
+  orgId: string,
+): UseQueryResult<ApiKeysResponse, ApiError> {
+  return useQuery<ApiKeysResponse, ApiError>({
+    queryKey: API_KEYS_QUERY_KEY(orgId),
+    queryFn: () => listApiKeys(orgId),
+    enabled: orgId.length > 0,
+  });
+}
+
+export function useIssueApiKey(
+  orgId: string,
+): UseMutationResult<CreatedApiKey, ApiError, CreateApiKeyDto> {
+  const qc = useQueryClient();
+  return useMutation<CreatedApiKey, ApiError, CreateApiKeyDto>({
+    mutationFn: (body) => createApiKey(orgId, body),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: API_KEYS_QUERY_KEY(orgId) });
+    },
+  });
+}
+
+export function useRevokeApiKey(
+  orgId: string,
+): UseMutationResult<{ ok: true }, ApiError, string> {
+  const qc = useQueryClient();
+  return useMutation<{ ok: true }, ApiError, string>({
+    mutationFn: (keyId) => revokeApiKey(orgId, keyId),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: API_KEYS_QUERY_KEY(orgId) });
     },
   });
 }

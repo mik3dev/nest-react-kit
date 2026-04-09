@@ -1,0 +1,264 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import {
+  CreateInvitationDto,
+  MembershipRoleSchema,
+  UpdateMemberRoleDto,
+} from '@repo/shared';
+
+import { Alert, AlertDescription } from '../components/ui/alert.js';
+import { Button } from '../components/ui/button.js';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '../components/ui/card.js';
+import { Input } from '../components/ui/input.js';
+import { Label } from '../components/ui/label.js';
+import {
+  useCurrentUser,
+  useInviteMember,
+  useMembers,
+  useOrganization,
+  useRemoveMember,
+  useUpdateMemberRole,
+} from '../features/auth/hooks.js';
+import { errorMessage } from '../lib/error-messages.js';
+
+type InviteFormValues = CreateInvitationDto;
+
+export function SettingsOrganizationPage() {
+  const me = useCurrentUser();
+  const orgId = me.data?.currentOrganizationId ?? '';
+  const currentMembershipId = me.data?.memberships.find(
+    (m) => m.organizationId === orgId,
+  )?.id;
+
+  const orgQuery = useOrganization(orgId);
+  const membersQuery = useMembers(orgId);
+  const updateRoleMutation = useUpdateMemberRole(orgId);
+  const removeMemberMutation = useRemoveMember(orgId);
+  const inviteMutation = useInviteMember(orgId);
+
+  const [inviteSuccess, setInviteSuccess] = useState(false);
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<InviteFormValues>({
+    resolver: zodResolver(CreateInvitationDto),
+    defaultValues: { role: 'member' },
+  });
+
+  if (!me.data) return null;
+
+  const onInvite = handleSubmit((values) => {
+    setInviteSuccess(false);
+    inviteMutation.mutate(values, {
+      onSuccess: () => {
+        setInviteSuccess(true);
+        reset({ email: '', role: 'member' });
+      },
+    });
+  });
+
+  const handleRoleChange = (membershipId: string, role: UpdateMemberRoleDto['role']) => {
+    updateRoleMutation.mutate({ membershipId, role });
+  };
+
+  const handleRemove = (membershipId: string) => {
+    if (!window.confirm('¿Remover este miembro de la organización?')) return;
+    removeMemberMutation.mutate(membershipId);
+  };
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-neutral-900">Organización</h1>
+        <p className="mt-1 text-sm text-neutral-500">
+          Información y miembros de tu organización actual.
+        </p>
+      </div>
+
+      {/* Card 1: Tu organización */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Tu organización</CardTitle>
+          <CardDescription>Detalles de la organización actual.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {orgQuery.isPending ? (
+            <p className="text-sm text-neutral-500">Cargando…</p>
+          ) : orgQuery.isError ? (
+            <Alert variant="danger">
+              <AlertDescription>{errorMessage(orgQuery.error)}</AlertDescription>
+            </Alert>
+          ) : orgQuery.data ? (
+            <dl className="space-y-2 text-sm">
+              <div>
+                <dt className="font-medium text-neutral-700">Nombre</dt>
+                <dd className="text-neutral-900">{orgQuery.data.organization.name}</dd>
+              </div>
+              <div>
+                <dt className="font-medium text-neutral-700">Slug</dt>
+                <dd className="font-mono text-neutral-900">{orgQuery.data.organization.slug}</dd>
+              </div>
+              <div>
+                <dt className="font-medium text-neutral-700">Tu rol</dt>
+                <dd className="text-neutral-900">{orgQuery.data.membership.role}</dd>
+              </div>
+            </dl>
+          ) : null}
+        </CardContent>
+      </Card>
+
+      {/* Card 2: Miembros */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Miembros</CardTitle>
+          <CardDescription>Administra los miembros de la organización.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {membersQuery.isPending ? (
+            <p className="text-sm text-neutral-500">Cargando miembros…</p>
+          ) : membersQuery.isError ? (
+            <Alert variant="danger">
+              <AlertDescription>{errorMessage(membersQuery.error)}</AlertDescription>
+            </Alert>
+          ) : membersQuery.data ? (
+            <ul className="space-y-2">
+              {membersQuery.data.memberships.map((m) => {
+                const isCurrentUser = m.id === currentMembershipId;
+                return (
+                  <li
+                    key={m.id}
+                    className="flex items-center justify-between gap-4 rounded-md border border-neutral-200 p-3"
+                  >
+                    <div className="flex-1 text-sm">
+                      <span className="font-medium text-neutral-900">{m.userId}</span>
+                      {isCurrentUser ? (
+                        <span className="ml-2 rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700">
+                          Tú
+                        </span>
+                      ) : null}
+                    </div>
+                    <select
+                      value={m.role}
+                      disabled={isCurrentUser || updateRoleMutation.isPending}
+                      onChange={(e) =>
+                        handleRoleChange(
+                          m.id,
+                          e.target.value as UpdateMemberRoleDto['role'],
+                        )
+                      }
+                      className="rounded-md border border-neutral-200 bg-white px-2 py-1 text-sm text-neutral-700 focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:opacity-50"
+                    >
+                      {MembershipRoleSchema.options.map((role) => (
+                        <option key={role} value={role}>
+                          {role}
+                        </option>
+                      ))}
+                    </select>
+                    {!isCurrentUser ? (
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        disabled={removeMemberMutation.isPending}
+                        onClick={() => handleRemove(m.id)}
+                      >
+                        Remover
+                      </Button>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
+
+          {updateRoleMutation.isError ? (
+            <Alert variant="danger">
+              <AlertDescription>
+                {errorMessage(updateRoleMutation.error)}
+              </AlertDescription>
+            </Alert>
+          ) : null}
+
+          {removeMemberMutation.isError ? (
+            <Alert variant="danger">
+              <AlertDescription>
+                {errorMessage(removeMemberMutation.error)}
+              </AlertDescription>
+            </Alert>
+          ) : null}
+        </CardContent>
+      </Card>
+
+      {/* Card 3: Invitar miembro */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Invitar miembro</CardTitle>
+          <CardDescription>
+            Invita a alguien a unirse a tu organización por email.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={onInvite} className="space-y-4" noValidate>
+            <div className="space-y-2">
+              <Label htmlFor="invite-email">Email</Label>
+              <Input
+                id="invite-email"
+                type="email"
+                autoComplete="off"
+                {...register('email')}
+              />
+              {errors.email ? (
+                <p className="text-xs text-danger-600">{errors.email.message}</p>
+              ) : null}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="invite-role">Rol</Label>
+              <select
+                id="invite-role"
+                {...register('role')}
+                className="w-full rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-700 focus:outline-none focus:ring-2 focus:ring-brand-500"
+              >
+                {MembershipRoleSchema.options.map((role) => (
+                  <option key={role} value={role}>
+                    {role}
+                  </option>
+                ))}
+              </select>
+              {errors.role ? (
+                <p className="text-xs text-danger-600">{errors.role.message}</p>
+              ) : null}
+            </div>
+
+            {inviteMutation.isError ? (
+              <Alert variant="danger">
+                <AlertDescription>
+                  {errorMessage(inviteMutation.error)}
+                </AlertDescription>
+              </Alert>
+            ) : null}
+
+            {inviteSuccess ? (
+              <Alert variant="success">
+                <AlertDescription>Invitación enviada.</AlertDescription>
+              </Alert>
+            ) : null}
+
+            <Button type="submit" disabled={inviteMutation.isPending}>
+              {inviteMutation.isPending ? 'Enviando…' : 'Invitar'}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
