@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { buildPrismaTestEnv, type PrismaTestEnv } from './helpers/build-prisma-test-env.js';
+import { buildPrismaTestEnv, prismaTransactionAls, type PrismaTestEnv } from './helpers/build-prisma-test-env.js';
 import { PrismaUnitOfWork } from '../src/prisma-unit-of-work.js';
 
 describe('PrismaUnitOfWork', () => {
@@ -8,7 +8,7 @@ describe('PrismaUnitOfWork', () => {
 
   beforeAll(async () => {
     env = await buildPrismaTestEnv();
-    uow = new PrismaUnitOfWork(env.client);
+    uow = new PrismaUnitOfWork(env.client, prismaTransactionAls);
   });
 
   beforeEach(async () => {

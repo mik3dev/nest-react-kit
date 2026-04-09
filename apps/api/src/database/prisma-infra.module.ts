@@ -14,6 +14,7 @@ import {
   PrismaUnitOfWork,
   PrismaUserRepository,
   PrismaVerificationTokenRepository,
+  prismaTransactionAls,
 } from '@repo/db-prisma';
 
 import { EnvService } from '../config/env.service.js';
@@ -46,40 +47,44 @@ const providers: Provider[] = [
   {
     provide: USER_REPOSITORY,
     inject: [PRISMA_CLIENT],
-    useFactory: (client: PrismaClient) => new PrismaUserRepository(client),
+    useFactory: (client: PrismaClient) =>
+      new PrismaUserRepository(client, prismaTransactionAls),
   },
   {
     provide: ORGANIZATION_REPOSITORY,
     inject: [PRISMA_CLIENT],
     useFactory: (client: PrismaClient) =>
-      new PrismaOrganizationRepository(client),
+      new PrismaOrganizationRepository(client, prismaTransactionAls),
   },
   {
     provide: MEMBERSHIP_REPOSITORY,
     inject: [PRISMA_CLIENT],
     useFactory: (client: PrismaClient) =>
-      new PrismaMembershipRepository(client),
+      new PrismaMembershipRepository(client, prismaTransactionAls),
   },
   {
     provide: SESSION_REPOSITORY,
     inject: [PRISMA_CLIENT],
-    useFactory: (client: PrismaClient) => new PrismaSessionRepository(client),
+    useFactory: (client: PrismaClient) =>
+      new PrismaSessionRepository(client, prismaTransactionAls),
   },
   {
     provide: API_KEY_REPOSITORY,
     inject: [PRISMA_CLIENT],
-    useFactory: (client: PrismaClient) => new PrismaApiKeyRepository(client),
+    useFactory: (client: PrismaClient) =>
+      new PrismaApiKeyRepository(client, prismaTransactionAls),
   },
   {
     provide: VERIFICATION_TOKEN_REPOSITORY,
     inject: [PRISMA_CLIENT],
     useFactory: (client: PrismaClient) =>
-      new PrismaVerificationTokenRepository(client),
+      new PrismaVerificationTokenRepository(client, prismaTransactionAls),
   },
   {
     provide: UNIT_OF_WORK,
     inject: [PRISMA_CLIENT],
-    useFactory: (client: PrismaClient) => new PrismaUnitOfWork(client),
+    useFactory: (client: PrismaClient) =>
+      new PrismaUnitOfWork(client, prismaTransactionAls),
   },
 ];
 
