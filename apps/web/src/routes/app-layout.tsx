@@ -1,9 +1,17 @@
-import { LayoutDashboard, LogOut, Settings, ShieldCheck } from 'lucide-react';
+import { Building2, KeyRound, LayoutDashboard, LogOut, Settings, ShieldCheck } from 'lucide-react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 
 import { Button } from '../components/ui/button.js';
-import { useCurrentUser, useLogout } from '../features/auth/hooks.js';
+import {
+  API_KEYS_QUERY_KEY,
+  MEMBERS_QUERY_KEY,
+  ME_QUERY_KEY,
+  useCurrentUser,
+  useLogout,
+  useSwitchOrganization,
+} from '../features/auth/hooks.js';
 import { cn } from '../lib/cn.js';
+import { useQueryClient } from '@tanstack/react-query';
 
 interface SidebarLinkProps {
   to: string;
@@ -36,11 +44,26 @@ export function AppLayout() {
   const navigate = useNavigate();
   const me = useCurrentUser();
   const logout = useLogout();
+  const switchOrg = useSwitchOrganization();
+  const qc = useQueryClient();
 
   const handleLogout = () => {
     logout.mutate(undefined, {
       onSuccess: () => navigate('/login', { replace: true }),
     });
+  };
+
+  const handleSwitchOrg = (orgId: string) => {
+    switchOrg.mutate(
+      { organizationId: orgId },
+      {
+        onSuccess: () => {
+          void qc.invalidateQueries({ queryKey: ME_QUERY_KEY });
+          void qc.invalidateQueries({ queryKey: MEMBERS_QUERY_KEY(orgId) });
+          void qc.invalidateQueries({ queryKey: API_KEYS_QUERY_KEY(orgId) });
+        },
+      },
+    );
   };
 
   return (
@@ -50,6 +73,20 @@ export function AppLayout() {
           nest-react-kit
         </span>
         <div className="flex items-center gap-4">
+          {me.data && me.data.organizations.length > 1 ? (
+            <select
+              value={me.data.currentOrganizationId}
+              onChange={(e) => handleSwitchOrg(e.target.value)}
+              disabled={switchOrg.isPending}
+              className="rounded-md border border-neutral-200 bg-white px-2 py-1 text-sm text-neutral-700 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            >
+              {me.data.organizations.map((org) => (
+                <option key={org.id} value={org.id}>
+                  {org.name}
+                </option>
+              ))}
+            </select>
+          ) : null}
           {me.data ? (
             <span className="text-sm text-neutral-700">{me.data.user.name}</span>
           ) : null}
@@ -87,6 +124,16 @@ export function AppLayout() {
                 to="/settings/security"
                 label="Seguridad"
                 icon={<ShieldCheck className="h-4 w-4" />}
+              />
+              <SidebarLink
+                to="/settings/organization"
+                label="Organization"
+                icon={<Building2 className="h-4 w-4" />}
+              />
+              <SidebarLink
+                to="/settings/api-keys"
+                label="API keys"
+                icon={<KeyRound className="h-4 w-4" />}
               />
             </div>
           </nav>
