@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import { UpdateProfileDto } from '@repo/shared';
+import { RequestEmailChangeDto, UpdateProfileDto } from '@repo/shared';
 
 import { Alert, AlertDescription } from '../components/ui/alert.js';
 import { Button } from '../components/ui/button.js';
@@ -15,26 +15,38 @@ import { Input } from '../components/ui/input.js';
 import { Label } from '../components/ui/label.js';
 import {
   useCurrentUser,
+  useRequestEmailChange,
   useRequestEmailVerificationAuthenticated,
   useUpdateProfile,
 } from '../features/auth/hooks.js';
 import { errorMessage } from '../lib/error-messages.js';
 
-type FormValues = UpdateProfileDto;
+type ProfileFormValues = UpdateProfileDto;
+type EmailChangeFormValues = RequestEmailChangeDto;
 
 export function SettingsProfilePage() {
   const me = useCurrentUser();
   const updateProfileMutation = useUpdateProfile();
   const verifyMutation = useRequestEmailVerificationAuthenticated();
+  const requestEmailChangeMutation = useRequestEmailChange();
 
   const {
     register,
     handleSubmit,
     formState: { errors, isDirty },
     reset,
-  } = useForm<FormValues>({
+  } = useForm<ProfileFormValues>({
     resolver: zodResolver(UpdateProfileDto),
     values: me.data ? { name: me.data.user.name } : undefined,
+  });
+
+  const {
+    register: registerEmailChange,
+    handleSubmit: handleEmailChangeSubmit,
+    formState: { errors: emailChangeErrors },
+    reset: resetEmailChange,
+  } = useForm<EmailChangeFormValues>({
+    resolver: zodResolver(RequestEmailChangeDto),
   });
 
   if (!me.data) return null;
@@ -44,6 +56,14 @@ export function SettingsProfilePage() {
     updateProfileMutation.mutate(values, {
       onSuccess: (result) => {
         reset({ name: result.user.name });
+      },
+    });
+  });
+
+  const onEmailChangeSubmit = handleEmailChangeSubmit((values) => {
+    requestEmailChangeMutation.mutate(values, {
+      onSuccess: () => {
+        resetEmailChange();
       },
     });
   });
@@ -61,7 +81,7 @@ export function SettingsProfilePage() {
         <CardHeader>
           <CardTitle>Datos personales</CardTitle>
           <CardDescription>
-            Actualiza tu nombre. El email no se puede cambiar.
+            Actualiza tu nombre.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -98,6 +118,81 @@ export function SettingsProfilePage() {
               disabled={!isDirty || updateProfileMutation.isPending}
             >
               {updateProfileMutation.isPending ? 'Guardando…' : 'Guardar cambios'}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Cambiar email</CardTitle>
+          <CardDescription>
+            Se enviará un enlace de confirmación al nuevo email. El cambio no
+            será efectivo hasta que hagas click en ese enlace.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form
+            onSubmit={onEmailChangeSubmit}
+            className="space-y-4"
+            noValidate
+          >
+            <div className="space-y-2">
+              <Label htmlFor="newEmail">Nuevo email</Label>
+              <Input
+                id="newEmail"
+                type="email"
+                autoComplete="email"
+                {...registerEmailChange('newEmail')}
+              />
+              {emailChangeErrors.newEmail ? (
+                <p className="text-xs text-danger-600">
+                  {emailChangeErrors.newEmail.message}
+                </p>
+              ) : null}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="currentPasswordEmailChange">
+                Contraseña actual
+              </Label>
+              <Input
+                id="currentPasswordEmailChange"
+                type="password"
+                autoComplete="current-password"
+                {...registerEmailChange('currentPassword')}
+              />
+              {emailChangeErrors.currentPassword ? (
+                <p className="text-xs text-danger-600">
+                  {emailChangeErrors.currentPassword.message}
+                </p>
+              ) : null}
+            </div>
+
+            {requestEmailChangeMutation.isError ? (
+              <Alert variant="danger">
+                <AlertDescription>
+                  {errorMessage(requestEmailChangeMutation.error)}
+                </AlertDescription>
+              </Alert>
+            ) : null}
+
+            {requestEmailChangeMutation.isSuccess ? (
+              <Alert variant="success">
+                <AlertDescription>
+                  Te enviamos un enlace de confirmación. Revisa tu bandeja de
+                  entrada.
+                </AlertDescription>
+              </Alert>
+            ) : null}
+
+            <Button
+              type="submit"
+              disabled={requestEmailChangeMutation.isPending}
+            >
+              {requestEmailChangeMutation.isPending
+                ? 'Enviando…'
+                : 'Solicitar cambio de email'}
             </Button>
           </form>
         </CardContent>

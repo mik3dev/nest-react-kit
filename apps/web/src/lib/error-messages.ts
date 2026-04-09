@@ -24,6 +24,10 @@ const MESSAGES: Record<string, string> = {
   invitation_not_found: 'Invitación no encontrada.',
   invitation_already_consumed: 'Esta invitación ya fue aceptada por el invitado.',
   throttled: 'Demasiados intentos. Intenta de nuevo en unos minutos.',
+  same_email: 'El nuevo email es igual al actual.',
+  email_already_in_use: 'Ese email ya está en uso por otra cuenta.',
+  cannot_delete_account_last_owner:
+    'No puedes eliminar tu cuenta mientras seas el único owner de una organización.',
 };
 
 export function errorMessage(error: unknown): string {

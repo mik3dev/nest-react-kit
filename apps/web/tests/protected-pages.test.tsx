@@ -119,7 +119,7 @@ describe('Protected pages', () => {
       await waitFor(() =>
         expect(screen.getByLabelText(/nombre/i)).toHaveValue('Miguel'),
       );
-      expect(screen.getByLabelText(/email/i)).toHaveValue('miguel@example.com');
+      expect(screen.getByLabelText(/^email$/i)).toHaveValue('miguel@example.com');
     });
 
     it('shows the resend verification button when email is not verified', async () => {
