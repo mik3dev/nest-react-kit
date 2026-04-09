@@ -1,10 +1,11 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MembershipRepository, OrganizationRepository, UnitOfWork } from '@repo/core';
+import type { MembershipRepository, OrganizationRepository, UnitOfWork, UserRepository } from '@repo/core';
 
 export interface UnitOfWorkTestContext {
   unitOfWork: UnitOfWork;
   organizations: OrganizationRepository;
   memberships: MembershipRepository;
+  users: UserRepository;
   reset: () => Promise<void>;
   teardown: () => Promise<void>;
 }
@@ -29,6 +30,14 @@ export function describeUnitOfWorkContract(
       let orgId: string | undefined;
 
       await ctx.unitOfWork.run(async () => {
+        const user = await ctx.users.create({
+          email: 'txuser@example.com',
+          hashedPassword: 'hash',
+          name: 'TX User',
+          emailVerifiedAt: null,
+          failedLoginAttempts: 0,
+          lockedUntil: null,
+        });
         const org = await ctx.organizations.create({
           name: 'Acme',
           slug: 'acme',
@@ -36,7 +45,7 @@ export function describeUnitOfWorkContract(
         });
         orgId = org.id;
         await ctx.memberships.create({
-          userId: 'user-01',
+          userId: user.id,
           organizationId: org.id,
           role: 'owner',
         });
