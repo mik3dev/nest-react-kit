@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import {
   Card,
   CardContent,
@@ -5,10 +7,13 @@ import {
   CardHeader,
   CardTitle,
 } from '../components/ui/card.js';
+import { Button } from '../components/ui/button.js';
+import { CreateOrganizationDialog } from '../components/organizations/create-organization-dialog.js';
 import { useCurrentUser } from '../features/auth/hooks.js';
 
 export function DashboardPage() {
   const me = useCurrentUser();
+  const [createOrgOpen, setCreateOrgOpen] = useState(false);
 
   if (!me.data) {
     return null;
@@ -28,6 +33,11 @@ export function DashboardPage() {
           <strong>{currentOrg?.name ?? 'tu organización'}</strong>.
         </p>
       </div>
+
+      <CreateOrganizationDialog
+        open={createOrgOpen}
+        onOpenChange={setCreateOrgOpen}
+      />
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Card>
@@ -61,12 +71,23 @@ export function DashboardPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Organizaciones</CardTitle>
-            <CardDescription>
-              {organizations.length === 1
-                ? 'Eres miembro de una organización.'
-                : `Eres miembro de ${organizations.length} organizaciones.`}
-            </CardDescription>
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle>Organizaciones</CardTitle>
+                <CardDescription>
+                  {organizations.length === 1
+                    ? 'Eres miembro de una organización.'
+                    : `Eres miembro de ${organizations.length} organizaciones.`}
+                </CardDescription>
+              </div>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setCreateOrgOpen(true)}
+              >
+                Nueva organización
+              </Button>
+            </div>
           </CardHeader>
           <CardContent>
             <ul className="space-y-2 text-sm">
