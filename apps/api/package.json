@@ -42,7 +42,7 @@
     "@types/supertest": "^6.0.2",
     "@types/cookie": "^1.0.0",
     "@types/express": "^5.0.0",
-    "@types/node": "^22.10.2",
+    "@types/node": "^25.5.2",
     "@types/nodemailer": "^6.4.17",
     "supertest": "^7.0.0",
     "unplugin-swc": "^1.5.1",
