@@ -8,9 +8,11 @@ import type { Response } from 'express';
 import {
   ApiKeyExpiredError,
   ApiKeyRevokedError,
+  CannotDeleteAccountLastOwnerError,
   CannotModifyPersonalOrganizationError,
   CannotRemoveLastOwnerError,
   DomainError,
+  EmailAlreadyInUseError,
   EmailAlreadyRegisteredError,
   EmailNotVerifiedError,
   InsufficientPermissionsError,
@@ -21,6 +23,7 @@ import {
   IpNotAllowedError,
   NotAMemberError,
   OrganizationSlugTakenError,
+  SameEmailError,
   TokenAlreadyConsumedError,
   TokenExpiredError,
   TokenNotFoundError,
@@ -106,6 +109,21 @@ export class DomainErrorFilter implements ExceptionFilter {
     }
     if (error instanceof InvitationAlreadyConsumedError) {
       return { status: 410, body: { error: 'invitation_already_consumed' } };
+    }
+    if (error instanceof SameEmailError) {
+      return { status: 422, body: { error: 'same_email' } };
+    }
+    if (error instanceof EmailAlreadyInUseError) {
+      return { status: 409, body: { error: 'email_already_in_use' } };
+    }
+    if (error instanceof CannotDeleteAccountLastOwnerError) {
+      return {
+        status: 409,
+        body: {
+          error: 'cannot_delete_account_last_owner',
+          details: { organizations: error.organizations },
+        },
+      };
     }
     return { status: 500, body: { error: error.code } };
   }

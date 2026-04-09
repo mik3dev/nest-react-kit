@@ -21,6 +21,7 @@ import {
   ListUserSessions,
   Logout,
   LogoutAllSessions,
+  RequestEmailChange,
   RequestEmailVerification,
   SwitchCurrentOrganization,
   UpdateUserProfile,
@@ -28,6 +29,7 @@ import {
 } from '@repo/auth';
 import {
   ChangePasswordDto,
+  RequestEmailChangeDto,
   SwitchOrganizationDto,
   UpdateProfileDto,
 } from '@repo/shared';
@@ -63,6 +65,7 @@ export class MeController {
     private readonly logoutAll: LogoutAllSessions,
     private readonly switchOrganization: SwitchCurrentOrganization,
     private readonly requestEmailVerification: RequestEmailVerification,
+    private readonly requestEmailChangeUseCase: RequestEmailChange,
     private readonly accessTokens: JwtAccessTokenSigner,
     private readonly cookies: CookieService,
     @Inject(TOKEN_GENERATOR) private readonly tokens: TokenGenerator,
@@ -231,6 +234,23 @@ export class MeController {
   ): Promise<{ ok: true }> {
     const user = requireUserPrincipal(principal);
     await this.requestEmailVerification.execute({ userId: user.userId });
+    return { ok: true };
+  }
+
+  @Post('email/change-request')
+  @HttpCode(202)
+  @RequireScope('profile:write')
+  async requestEmailChange(
+    @CurrentPrincipal() principal: Principal | undefined,
+    @Body(new ZodValidationPipe(RequestEmailChangeDto))
+    body: RequestEmailChangeDto,
+  ): Promise<{ ok: true }> {
+    const user = requireUserPrincipal(principal);
+    await this.requestEmailChangeUseCase.execute({
+      userId: user.userId,
+      newEmail: body.newEmail,
+      currentPassword: body.currentPassword,
+    });
     return { ok: true };
   }
 }

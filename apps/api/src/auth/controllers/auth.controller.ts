@@ -15,6 +15,7 @@ import type { TokenGenerator } from '@repo/core';
 
 import {
   AcceptInvitation,
+  ConfirmEmailChange,
   ConfirmEmailVerification,
   ConsumeMagicLink,
   ConsumePasswordReset,
@@ -28,6 +29,7 @@ import {
 } from '@repo/auth';
 import {
   AcceptInvitationDto,
+  ConfirmEmailChangeDto,
   ForgotPasswordDto,
   LoginDto,
   MagicLinkConsumeDto,
@@ -54,6 +56,7 @@ export class AuthController {
     private readonly logoutUseCase: Logout,
     private readonly requestEmailVerification: RequestEmailVerification,
     private readonly confirmEmailVerification: ConfirmEmailVerification,
+    private readonly confirmEmailChangeUseCase: ConfirmEmailChange,
     private readonly requestMagicLink: RequestMagicLink,
     private readonly consumeMagicLink: ConsumeMagicLink,
     private readonly requestPasswordReset: RequestPasswordReset,
@@ -243,6 +246,17 @@ export class AuthController {
       tokenPlain: body.token,
       newPassword: body.newPassword,
     });
+    return { ok: true };
+  }
+
+  @Public()
+  @HttpCode(200)
+  @Post('email/confirm-change')
+  @UsePipes(new ZodValidationPipe(ConfirmEmailChangeDto))
+  async confirmEmailChange(
+    @Body() body: ConfirmEmailChangeDto,
+  ): Promise<{ ok: true }> {
+    await this.confirmEmailChangeUseCase.execute({ token: body.token });
     return { ok: true };
   }
 
