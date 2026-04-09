@@ -31,30 +31,33 @@ const FAKE_ME: authApi.MeResponse = {
   organizations: [{ id: 'org1', name: 'Test Org', slug: 'test-org', isPersonal: false }],
 };
 
-const FAKE_ORG_RESPONSE = {
-  organization: { id: 'org1', name: 'Test Org', slug: 'test-org' },
+const FAKE_ORG_RESPONSE: authApi.OrganizationResponse = {
+  organization: { id: 'org1', name: 'Test Org', slug: 'test-org', isPersonal: false },
   membership: {
     id: 'm1',
     userId: 'u1',
-    organizationId: 'org1',
+    email: 'owner@example.com',
+    name: 'Owner',
     role: 'owner' as const,
     createdAt: '2026-04-01T00:00:00.000Z',
   },
 };
 
 const FAKE_MEMBERS: authApi.MembersResponse = {
-  memberships: [
+  members: [
     {
       id: 'm1',
       userId: 'u1',
-      organizationId: 'org1',
+      email: 'owner@example.com',
+      name: 'Owner',
       role: 'owner',
       createdAt: '2026-04-01T00:00:00.000Z',
     },
     {
       id: 'm2',
       userId: 'u2',
-      organizationId: 'org1',
+      email: 'bob@example.com',
+      name: 'Bob',
       role: 'member',
       createdAt: '2026-04-02T00:00:00.000Z',
     },
@@ -124,21 +127,23 @@ describe('SettingsOrganizationPage', () => {
     vi.restoreAllMocks();
   });
 
-  it('renders org name and current user role', async () => {
+  it('renders org name in editable form and current user role', async () => {
     renderAt('/settings/organization');
+    // Owner + non-personal org: name appears in an input field
     await waitFor(() =>
-      expect(screen.getByText('Test Org')).toBeInTheDocument(),
+      expect(screen.getByDisplayValue('Test Org')).toBeInTheDocument(),
     );
-    // The membership.role from fetchOrganization response is shown in the org info card
+    // The membership.role is shown in the org info section
     expect(screen.getAllByText('owner').length).toBeGreaterThan(0);
   });
 
-  it('lists 2 members', async () => {
+  it('lists 2 members with email and name', async () => {
     renderAt('/settings/organization');
     await waitFor(() =>
-      expect(screen.getByText('u1')).toBeInTheDocument(),
+      expect(screen.getByText('owner@example.com')).toBeInTheDocument(),
     );
-    expect(screen.getByText('u2')).toBeInTheDocument();
+    expect(screen.getByText('bob@example.com')).toBeInTheDocument();
+    expect(screen.getByText('Bob')).toBeInTheDocument();
   });
 
   it('invites a new member and calls inviteMember with email and role', async () => {
@@ -173,7 +178,7 @@ describe('SettingsOrganizationPage', () => {
 
     renderAt('/settings/organization');
     await waitFor(() =>
-      expect(screen.getByText('u2')).toBeInTheDocument(),
+      expect(screen.getByText('bob@example.com')).toBeInTheDocument(),
     );
 
     // Click "Remover" button to open the ConfirmDialog

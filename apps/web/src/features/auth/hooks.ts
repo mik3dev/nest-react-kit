@@ -50,12 +50,14 @@ import {
   revokeApiKey,
   switchOrganization,
   updateMemberRole,
+  updateOrganization,
   updateProfile,
   type ApiKeysResponse,
   type CreatedApiKey,
   type CreatedOrganization,
   type MeResponse,
   type MembersResponse,
+  type OrganizationResponse,
   type SessionsResponse,
 } from './api.js';
 
@@ -336,7 +338,7 @@ export const API_KEYS_QUERY_KEY = (orgId: string) =>
 
 export function useOrganization(
   id: string,
-): UseQueryResult<{ organization: { id: string; name: string; slug: string }; membership: import('./api.js').MembershipListItem }, ApiError> {
+): UseQueryResult<OrganizationResponse, ApiError> {
   return useQuery({
     queryKey: ORG_QUERY_KEY(id),
     queryFn: () => fetchOrganization(id),
@@ -430,6 +432,25 @@ export function useCreateOrganization(): UseMutationResult<
   return useMutation<CreatedOrganization, ApiError, CreateOrganizationDto>({
     mutationFn: createOrganization,
     onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ME_QUERY_KEY });
+    },
+  });
+}
+
+export function useUpdateOrganization(orgId: string): UseMutationResult<
+  { organization: OrganizationResponse['organization'] },
+  ApiError,
+  { name: string }
+> {
+  const qc = useQueryClient();
+  return useMutation<
+    { organization: OrganizationResponse['organization'] },
+    ApiError,
+    { name: string }
+  >({
+    mutationFn: (body) => updateOrganization(orgId, body),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ORG_QUERY_KEY(orgId) });
       void qc.invalidateQueries({ queryKey: ME_QUERY_KEY });
     },
   });

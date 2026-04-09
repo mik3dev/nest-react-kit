@@ -18,6 +18,9 @@ const MESSAGES: Record<string, string> = {
   csrf_token_mismatch: 'Sesión expirada. Recarga la página.',
   organization_slug_taken: 'Ya existe una organización con ese nombre.',
   cannot_remove_last_owner: 'No puedes quitar al último owner de la organización.',
+  insufficient_permissions: 'No tienes permisos suficientes para esta acción.',
+  cannot_modify_personal_organization: 'No puedes modificar una organización personal.',
+  invalid_organization_name: 'El nombre de la organización no es válido.',
   throttled: 'Demasiados intentos. Intenta de nuevo en unos minutos.',
 };
 
