@@ -93,4 +93,12 @@ export class PrismaUserRepository implements UserRepository {
       throw new UserNotFoundError();
     }
   }
+
+  async delete(id: Id): Promise<void> {
+    try {
+      await this.client.user.delete({ where: { id } });
+    } catch {
+      // idempotent on missing
+    }
+  }
 }

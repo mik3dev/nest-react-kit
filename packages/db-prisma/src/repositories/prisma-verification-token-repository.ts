@@ -107,4 +107,8 @@ export class PrismaVerificationTokenRepository
       // idempotent on missing
     }
   }
+
+  async deleteAllForUser(userId: Id): Promise<void> {
+    await this.client.verificationToken.deleteMany({ where: { userId } });
+  }
 }
