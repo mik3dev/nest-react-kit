@@ -7,12 +7,14 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   UnauthorizedException,
 } from '@nestjs/common';
 
 import {
   CreateOrganization,
   GetOrganization,
+  ListAuditLog,
   TransferOrganizationOwnership,
   UpdateOrganization,
   type Principal,
@@ -38,6 +40,7 @@ export class OrganizationsController {
     private readonly getOrganization: GetOrganization,
     private readonly updateOrganization: UpdateOrganization,
     private readonly transferOrganizationOwnership: TransferOrganizationOwnership,
+    private readonly listAuditLog: ListAuditLog,
   ) {}
 
   @Post()
@@ -131,5 +134,23 @@ export class OrganizationsController {
       targetMembershipId: body.membershipId,
     });
     return { ok: true };
+  }
+
+  @Get(':id/audit-log')
+  @RequireScope('organization:read')
+  async auditLog(
+    @CurrentPrincipal() principal: Principal | undefined,
+    @Param('id') id: string,
+    @Query('limit') limit?: string,
+    @Query('offset') offset?: string,
+  ) {
+    const userId = requireUserId(principal);
+    const { events } = await this.listAuditLog.execute({
+      actorUserId: userId,
+      organizationId: id,
+      limit: limit !== undefined ? Number(limit) : undefined,
+      offset: offset !== undefined ? Number(offset) : undefined,
+    });
+    return { events };
   }
 }

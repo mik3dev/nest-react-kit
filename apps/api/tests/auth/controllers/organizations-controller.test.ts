@@ -495,4 +495,45 @@ describe('Organization controllers — full flow', () => {
       expect(response.body.error).toBe('not_a_member');
     });
   });
+
+  describe('GET /organizations/:id/audit-log', () => {
+    it('owner can list audit events', async () => {
+      const response = await request(env.app.getHttpServer())
+        .get(`/organizations/${orgId}/audit-log`)
+        .set('Cookie', [owner.rawCookie]);
+      expect(response.status).toBe(200);
+      expect(Array.isArray(response.body.events)).toBe(true);
+    });
+
+    it('events include actions performed during the test (e.g. organization.updated)', async () => {
+      const response = await request(env.app.getHttpServer())
+        .get(`/organizations/${orgId}/audit-log`)
+        .set('Cookie', [owner.rawCookie]);
+      expect(response.status).toBe(200);
+      const actions = response.body.events.map((e: { action: string }) => e.action);
+      // We renamed the org during the test suite (PATCH), so organization.updated should appear
+      expect(actions).toContain('organization.updated');
+    });
+
+    it('non-member gets 403', async () => {
+      const response = await request(env.app.getHttpServer())
+        .get(`/organizations/${orgId}/audit-log`)
+        .set('Cookie', [other.rawCookie]);
+      expect(response.status).toBe(403);
+    });
+
+    it('respects limit query param', async () => {
+      const response = await request(env.app.getHttpServer())
+        .get(`/organizations/${orgId}/audit-log?limit=1`)
+        .set('Cookie', [owner.rawCookie]);
+      expect(response.status).toBe(200);
+      expect(response.body.events).toHaveLength(1);
+    });
+
+    it('returns 401 without auth', async () => {
+      const response = await request(env.app.getHttpServer())
+        .get(`/organizations/${orgId}/audit-log`);
+      expect(response.status).toBe(401);
+    });
+  });
 });

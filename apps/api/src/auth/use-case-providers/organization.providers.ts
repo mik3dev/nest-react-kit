@@ -3,6 +3,7 @@ import {
   AcceptInvitation,
   CreateOrganization,
   GetOrganization,
+  ListAuditLog,
   ListOrganizationMembers,
   RemoveMember,
   SwitchCurrentOrganization,
@@ -149,5 +150,13 @@ export const organizationProviders: Provider[] = [
         {},
         { uow },
       ),
+  },
+  {
+    provide: ListAuditLog,
+    inject: [MEMBERSHIP_REPOSITORY, AUDIT_EVENT_REPOSITORY],
+    useFactory: (
+      memberships: MembershipRepository,
+      auditEvents: AuditEventRepository,
+    ) => new ListAuditLog({ memberships, auditEvents }, {}, {}),
   },
 ];
