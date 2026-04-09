@@ -66,3 +66,9 @@ export class SessionExpiredError extends DomainError {
 export class OrganizationNotFoundError extends DomainError {
   readonly code = 'organization_not_found';
 }
+export class InsufficientPermissionsError extends DomainError {
+  readonly code = 'insufficient_permissions';
+}
+export class CannotModifyPersonalOrganizationError extends DomainError {
+  readonly code = 'cannot_modify_personal_organization';
+}

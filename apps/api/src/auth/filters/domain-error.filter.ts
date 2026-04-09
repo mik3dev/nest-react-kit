@@ -8,10 +8,12 @@ import type { Response } from 'express';
 import {
   ApiKeyExpiredError,
   ApiKeyRevokedError,
+  CannotModifyPersonalOrganizationError,
   CannotRemoveLastOwnerError,
   DomainError,
   EmailAlreadyRegisteredError,
   EmailNotVerifiedError,
+  InsufficientPermissionsError,
   InsufficientScopeError,
   InvalidCredentialsError,
   IpNotAllowedError,
@@ -87,6 +89,15 @@ export class DomainErrorFilter implements ExceptionFilter {
     }
     if (error instanceof CannotRemoveLastOwnerError) {
       return { status: 409, body: { error: 'cannot_remove_last_owner' } };
+    }
+    if (error instanceof InsufficientPermissionsError) {
+      return { status: 403, body: { error: 'insufficient_permissions' } };
+    }
+    if (error instanceof CannotModifyPersonalOrganizationError) {
+      return {
+        status: 422,
+        body: { error: 'cannot_modify_personal_organization' },
+      };
     }
     return { status: 500, body: { error: error.code } };
   }

@@ -156,13 +156,18 @@ describe('Organization controllers — full flow', () => {
   });
 
   describe('GET /organizations/:id/members', () => {
-    it('lists the members for the owner', async () => {
+    it('lists the members for the owner with email and name', async () => {
       const response = await request(env.app.getHttpServer())
         .get(`/organizations/${orgId}/members`)
         .set('Cookie', [owner.rawCookie]);
       expect(response.status).toBe(200);
-      expect(Array.isArray(response.body.memberships)).toBe(true);
-      expect(response.body.memberships.length).toBeGreaterThanOrEqual(1);
+      expect(Array.isArray(response.body.members)).toBe(true);
+      expect(response.body.members.length).toBeGreaterThanOrEqual(1);
+      const member = response.body.members[0];
+      expect(member).toHaveProperty('email');
+      expect(member).toHaveProperty('name');
+      expect(member).toHaveProperty('role');
+      expect(member).not.toHaveProperty('organizationId');
     });
   });
 
@@ -181,6 +186,58 @@ describe('Organization controllers — full flow', () => {
         .set('x-csrf-token', owner.csrfToken);
       expect(response.status).toBe(200);
       expect(response.body).toEqual({ ok: true });
+    });
+  });
+
+  describe('PATCH /organizations/:id', () => {
+    it('allows owner to rename the org', async () => {
+      const response = await request(env.app.getHttpServer())
+        .patch(`/organizations/${orgId}`)
+        .set('Cookie', [owner.rawCookie])
+        .set('x-csrf-token', owner.csrfToken)
+        .send({ name: 'Acme Renamed' });
+      expect(response.status).toBe(200);
+      expect(response.body.organization.name).toBe('Acme Renamed');
+      expect(response.body.organization.slug).toBe('acme');
+    });
+
+    it('returns 400 for a name shorter than 2 chars', async () => {
+      const response = await request(env.app.getHttpServer())
+        .patch(`/organizations/${orgId}`)
+        .set('Cookie', [owner.rawCookie])
+        .set('x-csrf-token', owner.csrfToken)
+        .send({ name: 'X' });
+      expect(response.status).toBe(400);
+      expect(response.body.error).toBe('validation_failed');
+    });
+
+    it('returns 403 for non-member users', async () => {
+      const response = await request(env.app.getHttpServer())
+        .patch(`/organizations/${orgId}`)
+        .set('Cookie', [other.rawCookie])
+        .set('x-csrf-token', other.csrfToken)
+        .send({ name: 'Hacker Rename' });
+      expect(response.status).toBe(403);
+      expect(response.body.error).toBe('not_a_member');
+    });
+
+    it('returns 422 when trying to rename a personal org', async () => {
+      // Find the personal org for owner (created automatically on register)
+      const meResponse = await request(env.app.getHttpServer())
+        .get('/me')
+        .set('Cookie', [owner.rawCookie]);
+      const personalOrg = meResponse.body.organizations.find(
+        (o: { isPersonal: boolean }) => o.isPersonal,
+      );
+      expect(personalOrg).toBeDefined();
+
+      const response = await request(env.app.getHttpServer())
+        .patch(`/organizations/${personalOrg.id}`)
+        .set('Cookie', [owner.rawCookie])
+        .set('x-csrf-token', owner.csrfToken)
+        .send({ name: 'Renamed Personal' });
+      expect(response.status).toBe(422);
+      expect(response.body.error).toBe('cannot_modify_personal_organization');
     });
   });
 

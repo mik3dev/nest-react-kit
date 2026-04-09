@@ -5,6 +5,7 @@ import {
   CreateInvitationDto,
   MembershipRoleSchema,
   UpdateMemberRoleDto,
+  UpdateOrganizationDto,
 } from '@repo/shared';
 
 import { Alert, AlertDescription } from '../components/ui/alert.js';
@@ -33,18 +34,85 @@ import {
   useOrganization,
   useRemoveMember,
   useUpdateMemberRole,
+  useUpdateOrganization,
 } from '../features/auth/hooks.js';
 import { errorMessage } from '../lib/error-messages.js';
-import type { MembershipListItem } from '../features/auth/api.js';
+import type { MemberListItem } from '../features/auth/api.js';
 
 type InviteFormValues = CreateInvitationDto;
+type RenameFormValues = UpdateOrganizationDto;
+
+function OrgRenameForm({ orgId, currentName }: { orgId: string; currentName: string }) {
+  const [saveSuccess, setSaveSuccess] = useState(false);
+  const updateOrgMutation = useUpdateOrganization(orgId);
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isDirty },
+  } = useForm<RenameFormValues>({
+    resolver: zodResolver(UpdateOrganizationDto),
+    defaultValues: { name: currentName },
+  });
+
+  const onSave = handleSubmit((values) => {
+    setSaveSuccess(false);
+    updateOrgMutation.mutate(values, {
+      onSuccess: (data) => {
+        setSaveSuccess(true);
+        reset({ name: data.organization.name });
+        setTimeout(() => setSaveSuccess(false), 2000);
+      },
+    });
+  });
+
+  return (
+    <form onSubmit={onSave} className="space-y-4" noValidate>
+      <div className="space-y-2">
+        <Label htmlFor="org-name">Nombre</Label>
+        <Input
+          id="org-name"
+          type="text"
+          {...register('name')}
+        />
+        {errors.name ? (
+          <p className="text-xs text-danger-600">{errors.name.message}</p>
+        ) : null}
+      </div>
+
+      {updateOrgMutation.isError ? (
+        <Alert variant="danger">
+          <AlertDescription>
+            {errorMessage(updateOrgMutation.error)}
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
+      {saveSuccess ? (
+        <Alert variant="success">
+          <AlertDescription>Organización actualizada.</AlertDescription>
+        </Alert>
+      ) : null}
+
+      <Button
+        type="submit"
+        disabled={!isDirty || updateOrgMutation.isPending}
+      >
+        {updateOrgMutation.isPending ? 'Guardando…' : 'Guardar'}
+      </Button>
+    </form>
+  );
+}
 
 export function SettingsOrganizationPage() {
   const me = useCurrentUser();
   const orgId = me.data?.currentOrganizationId ?? '';
-  const currentMembershipId = me.data?.memberships.find(
+  const currentMembership = me.data?.memberships.find(
     (m) => m.organizationId === orgId,
-  )?.id;
+  );
+  const currentMembershipId = currentMembership?.id;
+  const isOwner = currentMembership?.role === 'owner';
 
   const orgQuery = useOrganization(orgId);
   const membersQuery = useMembers(orgId);
@@ -53,7 +121,7 @@ export function SettingsOrganizationPage() {
   const inviteMutation = useInviteMember(orgId);
 
   const [inviteSuccess, setInviteSuccess] = useState(false);
-  const [pendingRemove, setPendingRemove] = useState<MembershipListItem | null>(null);
+  const [pendingRemove, setPendingRemove] = useState<MemberListItem | null>(null);
 
   const {
     register,
@@ -88,6 +156,8 @@ export function SettingsOrganizationPage() {
   };
 
   const orgName = orgQuery.data?.organization.name ?? 'la organización';
+  const isPersonal = orgQuery.data?.organization.isPersonal ?? true;
+  const canEdit = isOwner && !isPersonal;
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -105,7 +175,7 @@ export function SettingsOrganizationPage() {
         title="Remover miembro"
         description={
           pendingRemove
-            ? `${pendingRemove.userId} dejará de tener acceso a ${orgName}.`
+            ? `${pendingRemove.email} dejará de tener acceso a ${orgName}.`
             : ''
         }
         confirmLabel="Remover"
@@ -128,20 +198,41 @@ export function SettingsOrganizationPage() {
               <AlertDescription>{errorMessage(orgQuery.error)}</AlertDescription>
             </Alert>
           ) : orgQuery.data ? (
-            <dl className="space-y-2 text-sm">
-              <div>
-                <dt className="font-medium text-neutral-700">Nombre</dt>
-                <dd className="text-neutral-900">{orgQuery.data.organization.name}</dd>
-              </div>
-              <div>
-                <dt className="font-medium text-neutral-700">Slug</dt>
-                <dd className="font-mono text-neutral-900">{orgQuery.data.organization.slug}</dd>
-              </div>
-              <div>
-                <dt className="font-medium text-neutral-700">Tu rol</dt>
-                <dd className="text-neutral-900">{orgQuery.data.membership.role}</dd>
-              </div>
-            </dl>
+            <>
+              {canEdit ? (
+                <OrgRenameForm
+                  orgId={orgId}
+                  currentName={orgQuery.data.organization.name}
+                />
+              ) : (
+                <dl className="space-y-2 text-sm">
+                  <div>
+                    <dt className="font-medium text-neutral-700">Nombre</dt>
+                    <dd className="text-neutral-900">{orgQuery.data.organization.name}</dd>
+                  </div>
+                  <div>
+                    <dt className="font-medium text-neutral-700">Slug</dt>
+                    <dd className="font-mono text-neutral-900">{orgQuery.data.organization.slug}</dd>
+                  </div>
+                  <div>
+                    <dt className="font-medium text-neutral-700">Tu rol</dt>
+                    <dd className="text-neutral-900">{orgQuery.data.membership.role}</dd>
+                  </div>
+                </dl>
+              )}
+              {canEdit ? (
+                <dl className="space-y-2 text-sm pt-2">
+                  <div>
+                    <dt className="font-medium text-neutral-700">Slug</dt>
+                    <dd className="font-mono text-neutral-900">{orgQuery.data.organization.slug}</dd>
+                  </div>
+                  <div>
+                    <dt className="font-medium text-neutral-700">Tu rol</dt>
+                    <dd className="text-neutral-900">{orgQuery.data.membership.role}</dd>
+                  </div>
+                </dl>
+              ) : null}
+            </>
           ) : null}
         </CardContent>
       </Card>
@@ -161,7 +252,7 @@ export function SettingsOrganizationPage() {
             </Alert>
           ) : membersQuery.data ? (
             <ul className="space-y-2">
-              {membersQuery.data.memberships.map((m) => {
+              {membersQuery.data.members.map((m) => {
                 const isCurrentUser = m.id === currentMembershipId;
                 return (
                   <li
@@ -169,7 +260,10 @@ export function SettingsOrganizationPage() {
                     className="flex items-center justify-between gap-4 rounded-md border border-neutral-200 p-3"
                   >
                     <div className="flex-1 text-sm">
-                      <span className="font-medium text-neutral-900">{m.userId}</span>
+                      <span className="font-medium text-neutral-900">{m.email}</span>
+                      {m.name ? (
+                        <span className="ml-2 text-xs text-neutral-500">{m.name}</span>
+                      ) : null}
                       {isCurrentUser ? (
                         <span className="ml-2 rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700">
                           Tú

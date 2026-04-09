@@ -5,6 +5,7 @@ import {
   Get,
   HttpCode,
   Param,
+  Patch,
   Post,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -12,9 +13,10 @@ import {
 import {
   CreateOrganization,
   GetOrganization,
+  UpdateOrganization,
   type Principal,
 } from '@repo/auth';
-import { CreateOrganizationDto } from '@repo/shared';
+import { CreateOrganizationDto, UpdateOrganizationDto } from '@repo/shared';
 
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
 import { CurrentPrincipal } from '../decorators/current-principal.decorator.js';
@@ -33,6 +35,7 @@ export class OrganizationsController {
   constructor(
     private readonly createOrganization: CreateOrganization,
     private readonly getOrganization: GetOrganization,
+    private readonly updateOrganization: UpdateOrganization,
   ) {}
 
   @Post()
@@ -58,6 +61,30 @@ export class OrganizationsController {
       membership: {
         id: result.membership.id,
         role: result.membership.role,
+      },
+    };
+  }
+
+  @Patch(':id')
+  @HttpCode(200)
+  @RequireScope('organization:write')
+  async update(
+    @CurrentPrincipal() principal: Principal | undefined,
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(UpdateOrganizationDto)) body: UpdateOrganizationDto,
+  ) {
+    const userId = requireUserId(principal);
+    const { organization } = await this.updateOrganization.execute({
+      actorUserId: userId,
+      organizationId: id,
+      name: body.name,
+    });
+    return {
+      organization: {
+        id: organization.id,
+        name: organization.name,
+        slug: organization.slug,
+        isPersonal: organization.isPersonal,
       },
     };
   }

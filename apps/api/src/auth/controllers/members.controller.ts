@@ -44,17 +44,18 @@ export class MembersController {
     @Param('organizationId') organizationId: string,
   ) {
     const userId = requireUserId(principal);
-    const { memberships } = await this.listMembers.execute({
+    const { members } = await this.listMembers.execute({
       actorUserId: userId,
       organizationId,
     });
     return {
-      memberships: memberships.map((m) => ({
-        id: m.id,
-        userId: m.userId,
-        organizationId: m.organizationId,
-        role: m.role,
-        createdAt: m.createdAt,
+      members: members.map((m) => ({
+        id: m.membership.id,
+        userId: m.user.id,
+        email: m.user.email,
+        name: m.user.name,
+        role: m.membership.role,
+        createdAt: m.membership.createdAt,
       })),
     };
   }

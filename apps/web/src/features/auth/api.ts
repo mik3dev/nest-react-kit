@@ -202,17 +202,21 @@ export async function switchOrganization(
 
 // --- Organization / Members / API Keys ---
 
-export interface MembershipListItem {
+export interface MemberListItem {
   id: string;
   userId: string;
-  organizationId: string;
+  email: string;
+  name: string;
   role: 'owner' | 'admin' | 'member';
   createdAt: string;
 }
 
 export interface MembersResponse {
-  memberships: MembershipListItem[];
+  members: MemberListItem[];
 }
+
+/** @deprecated Use MemberListItem */
+export type MembershipListItem = MemberListItem;
 
 export interface ApiKeyListItem {
   id: string;
@@ -235,10 +239,23 @@ export interface CreatedApiKey {
   plainKey: string;
 }
 
-export async function fetchOrganization(
-  id: string,
-): Promise<{ organization: { id: string; name: string; slug: string }; membership: MembershipListItem }> {
+export interface OrganizationResponse {
+  organization: { id: string; name: string; slug: string; isPersonal: boolean };
+  membership: MemberListItem;
+}
+
+export async function fetchOrganization(id: string): Promise<OrganizationResponse> {
   return apiFetch(`/organizations/${id}`);
+}
+
+export async function updateOrganization(
+  id: string,
+  body: { name: string },
+): Promise<{ organization: OrganizationResponse['organization'] }> {
+  return apiFetch(`/organizations/${id}`, {
+    method: 'PATCH',
+    body,
+  });
 }
 
 export async function listMembers(orgId: string): Promise<MembersResponse> {
