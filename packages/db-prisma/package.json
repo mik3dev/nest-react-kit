@@ -15,7 +15,7 @@
     "lint": "tsc --noEmit -p tsconfig.lint.json",
     "clean": "rm -rf dist .turbo node_modules/.prisma",
     "prisma:generate": "prisma generate --schema=./prisma/schema.prisma",
-    "prisma:push": "prisma db push --schema=./prisma/schema.prisma --skip-generate"
+    "prisma:push": "prisma db push --schema=./prisma/schema.prisma"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
