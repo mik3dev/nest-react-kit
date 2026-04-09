@@ -11,11 +11,13 @@ import type {
   CreateApiKeyDto,
   CreateInvitationDto,
   CreateOrganizationDto,
+  DeleteAccountDto,
   ForgotPasswordDto,
   LoginDto,
   MagicLinkConsumeDto,
   MagicLinkRequestDto,
   RegisterDto,
+  RequestEmailChangeDto,
   ResetPasswordDto,
   SwitchOrganizationDto,
   UpdateMemberRoleDto,
@@ -27,10 +29,12 @@ import { ApiError } from '../../lib/api-error.js';
 import {
   acceptInvitation,
   changePassword,
+  confirmEmailChange,
   confirmEmailVerification,
   consumeMagicLink,
   createApiKey,
   createOrganization,
+  deleteAccount,
   deleteSession,
   fetchMe,
   fetchOrganization,
@@ -45,6 +49,7 @@ import {
   logoutAll,
   register,
   removeMember,
+  requestEmailChange,
   requestEmailVerificationAuthenticated,
   requestMagicLink,
   resetPassword,
@@ -310,6 +315,48 @@ export function useRequestEmailVerificationAuthenticated(): UseMutationResult<
 > {
   return useMutation<{ ok: true }, ApiError, void>({
     mutationFn: () => requestEmailVerificationAuthenticated(),
+  });
+}
+
+export function useRequestEmailChange(): UseMutationResult<
+  { ok: true },
+  ApiError,
+  RequestEmailChangeDto
+> {
+  return useMutation<{ ok: true }, ApiError, RequestEmailChangeDto>({
+    mutationFn: requestEmailChange,
+  });
+}
+
+/**
+ * Query-based variant of email change confirmation.
+ * Follows the same pattern as useVerifyEmailQuery — keyed by token so it
+ * is idempotent under React 18 StrictMode double-invoke.
+ */
+export function useConfirmEmailChangeQuery(
+  token: string,
+): UseQueryResult<{ ok: true }, ApiError> {
+  return useQuery<{ ok: true }, ApiError>({
+    queryKey: ['confirm-email-change', token],
+    queryFn: () => confirmEmailChange(token),
+    enabled: token.length > 0,
+    retry: false,
+    staleTime: Infinity,
+    gcTime: Infinity,
+  });
+}
+
+export function useDeleteAccount(): UseMutationResult<
+  { ok: true },
+  ApiError,
+  DeleteAccountDto
+> {
+  const qc = useQueryClient();
+  return useMutation<{ ok: true }, ApiError, DeleteAccountDto>({
+    mutationFn: deleteAccount,
+    onSuccess: () => {
+      qc.clear();
+    },
   });
 }
 
