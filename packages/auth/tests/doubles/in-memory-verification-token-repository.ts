@@ -1,5 +1,6 @@
 import type {
   Id,
+  Timestamp,
   VerificationPurpose,
   VerificationToken,
   VerificationTokenRepository,
@@ -23,7 +24,7 @@ export class InMemoryVerificationTokenRepository
   }
 
   async create(
-    data: Omit<VerificationToken, 'id' | 'createdAt' | 'consumedAt'>,
+    data: Omit<VerificationToken, 'id' | 'createdAt' | 'consumedAt' | 'revokedAt'>,
   ): Promise<VerificationToken> {
     this.seq += 1;
     const id = `vt_${this.seq}`;
@@ -32,6 +33,7 @@ export class InMemoryVerificationTokenRepository
       id,
       createdAt: new Date(),
       consumedAt: null,
+      revokedAt: null,
     };
     this.tokens.set(id, token);
     return token;
@@ -68,5 +70,33 @@ export class InMemoryVerificationTokenRepository
         this.tokens.delete(id);
       }
     }
+  }
+
+  async listPendingByOrganizationAndPurpose(
+    organizationId: Id,
+    purpose: VerificationPurpose,
+    now: Timestamp,
+  ): Promise<VerificationToken[]> {
+    const results: VerificationToken[] = [];
+    for (const token of this.tokens.values()) {
+      if (
+        token.organizationId === organizationId &&
+        token.purpose === purpose &&
+        token.consumedAt === null &&
+        token.revokedAt === null &&
+        token.expiresAt > now
+      ) {
+        results.push(token);
+      }
+    }
+    return results.sort(
+      (a, b) => b.createdAt.getTime() - a.createdAt.getTime(),
+    );
+  }
+
+  async revoke(id: Id, revokedAt: Timestamp): Promise<void> {
+    const existing = this.tokens.get(id);
+    if (!existing) return;
+    this.tokens.set(id, { ...existing, revokedAt });
   }
 }
