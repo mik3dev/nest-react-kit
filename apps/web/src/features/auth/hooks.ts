@@ -7,28 +7,39 @@ import {
 } from '@tanstack/react-query';
 import type {
   AcceptInvitationDto,
+  ChangePasswordDto,
   ForgotPasswordDto,
   LoginDto,
   MagicLinkConsumeDto,
   MagicLinkRequestDto,
   RegisterDto,
   ResetPasswordDto,
+  SwitchOrganizationDto,
+  UpdateProfileDto,
   VerifyEmailConfirmDto,
 } from '@repo/shared';
 
 import { ApiError } from '../../lib/api-error.js';
 import {
   acceptInvitation,
+  changePassword,
   confirmEmailVerification,
   consumeMagicLink,
+  deleteSession,
   fetchMe,
   forgotPassword,
+  listSessions,
   login,
   logout,
+  logoutAll,
   register,
+  requestEmailVerificationAuthenticated,
   requestMagicLink,
   resetPassword,
+  switchOrganization,
+  updateProfile,
   type MeResponse,
+  type SessionsResponse,
 } from './api.js';
 
 export const ME_QUERY_KEY = ['me'] as const;
@@ -197,5 +208,103 @@ export function useConsumeMagicLinkQuery(
     retry: false,
     staleTime: Infinity,
     gcTime: Infinity,
+  });
+}
+
+export const SESSIONS_QUERY_KEY = ['me', 'sessions'] as const;
+
+export function useSessions(): UseQueryResult<SessionsResponse, ApiError> {
+  return useQuery<SessionsResponse, ApiError>({
+    queryKey: SESSIONS_QUERY_KEY,
+    queryFn: listSessions,
+  });
+}
+
+export function useUpdateProfile(): UseMutationResult<
+  { user: { id: string; email: string; name: string } },
+  ApiError,
+  UpdateProfileDto
+> {
+  const qc = useQueryClient();
+  return useMutation<
+    { user: { id: string; email: string; name: string } },
+    ApiError,
+    UpdateProfileDto
+  >({
+    mutationFn: updateProfile,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ME_QUERY_KEY });
+    },
+  });
+}
+
+export function useChangePassword(): UseMutationResult<
+  { ok: true },
+  ApiError,
+  ChangePasswordDto
+> {
+  const qc = useQueryClient();
+  return useMutation<{ ok: true }, ApiError, ChangePasswordDto>({
+    mutationFn: changePassword,
+    onSuccess: () => {
+      // Backend invalidates all sessions; reflect that client-side too.
+      qc.setQueryData(ME_QUERY_KEY, null);
+      void qc.invalidateQueries({ queryKey: ME_QUERY_KEY });
+      void qc.invalidateQueries({ queryKey: SESSIONS_QUERY_KEY });
+    },
+  });
+}
+
+export function useDeleteSession(): UseMutationResult<
+  { ok: true },
+  ApiError,
+  string
+> {
+  const qc = useQueryClient();
+  return useMutation<{ ok: true }, ApiError, string>({
+    mutationFn: deleteSession,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: SESSIONS_QUERY_KEY });
+    },
+  });
+}
+
+export function useLogoutAll(): UseMutationResult<{ ok: true }, ApiError, void> {
+  const qc = useQueryClient();
+  return useMutation<{ ok: true }, ApiError, void>({
+    mutationFn: () => logoutAll(),
+    onSuccess: () => {
+      qc.setQueryData(ME_QUERY_KEY, null);
+      void qc.invalidateQueries({ queryKey: ME_QUERY_KEY });
+      void qc.invalidateQueries({ queryKey: SESSIONS_QUERY_KEY });
+    },
+  });
+}
+
+export function useRequestEmailVerificationAuthenticated(): UseMutationResult<
+  { ok: true },
+  ApiError,
+  void
+> {
+  return useMutation<{ ok: true }, ApiError, void>({
+    mutationFn: () => requestEmailVerificationAuthenticated(),
+  });
+}
+
+export function useSwitchOrganization(): UseMutationResult<
+  { ok: true; currentOrganizationId: string },
+  ApiError,
+  SwitchOrganizationDto
+> {
+  const qc = useQueryClient();
+  return useMutation<
+    { ok: true; currentOrganizationId: string },
+    ApiError,
+    SwitchOrganizationDto
+  >({
+    mutationFn: switchOrganization,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ME_QUERY_KEY });
+    },
   });
 }
