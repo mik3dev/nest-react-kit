@@ -3,6 +3,13 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 
 import { Button } from '../components/ui/button.js';
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../components/ui/select.js';
+import {
   API_KEYS_QUERY_KEY,
   MEMBERS_QUERY_KEY,
   ME_QUERY_KEY,
@@ -74,18 +81,22 @@ export function AppLayout() {
         </span>
         <div className="flex items-center gap-4">
           {me.data && me.data.organizations.length > 1 ? (
-            <select
+            <Select
               value={me.data.currentOrganizationId}
-              onChange={(e) => handleSwitchOrg(e.target.value)}
+              onValueChange={handleSwitchOrg}
               disabled={switchOrg.isPending}
-              className="rounded-md border border-neutral-200 bg-white px-2 py-1 text-sm text-neutral-700 focus:outline-none focus:ring-2 focus:ring-brand-500"
             >
-              {me.data.organizations.map((org) => (
-                <option key={org.id} value={org.id}>
-                  {org.name}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger className="w-48">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {me.data.organizations.map((org) => (
+                  <SelectItem key={org.id} value={org.id}>
+                    {org.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           ) : null}
           {me.data ? (
             <span className="text-sm text-neutral-700">{me.data.user.name}</span>

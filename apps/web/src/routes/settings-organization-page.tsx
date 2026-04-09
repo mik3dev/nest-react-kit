@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import {
   CreateInvitationDto,
   MembershipRoleSchema,
@@ -18,6 +18,13 @@ import {
 } from '../components/ui/card.js';
 import { Input } from '../components/ui/input.js';
 import { Label } from '../components/ui/label.js';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../components/ui/select.js';
 import { ConfirmDialog } from '../components/common/confirm-dialog.js';
 import {
   useCurrentUser,
@@ -52,6 +59,7 @@ export function SettingsOrganizationPage() {
     register,
     handleSubmit,
     reset,
+    control,
     formState: { errors },
   } = useForm<InviteFormValues>({
     resolver: zodResolver(CreateInvitationDto),
@@ -168,23 +176,24 @@ export function SettingsOrganizationPage() {
                         </span>
                       ) : null}
                     </div>
-                    <select
+                    <Select
                       value={m.role}
-                      disabled={isCurrentUser || updateRoleMutation.isPending}
-                      onChange={(e) =>
-                        handleRoleChange(
-                          m.id,
-                          e.target.value as UpdateMemberRoleDto['role'],
-                        )
+                      onValueChange={(role) =>
+                        handleRoleChange(m.id, role as UpdateMemberRoleDto['role'])
                       }
-                      className="rounded-md border border-neutral-200 bg-white px-2 py-1 text-sm text-neutral-700 focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:opacity-50"
+                      disabled={isCurrentUser || updateRoleMutation.isPending}
                     >
-                      {MembershipRoleSchema.options.map((role) => (
-                        <option key={role} value={role}>
-                          {role}
-                        </option>
-                      ))}
-                    </select>
+                      <SelectTrigger className="w-32">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {MembershipRoleSchema.options.map((role) => (
+                          <SelectItem key={role} value={role}>
+                            {role}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                     {!isCurrentUser ? (
                       <Button
                         variant="danger"
@@ -244,17 +253,27 @@ export function SettingsOrganizationPage() {
 
             <div className="space-y-2">
               <Label htmlFor="invite-role">Rol</Label>
-              <select
-                id="invite-role"
-                {...register('role')}
-                className="w-full rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-700 focus:outline-none focus:ring-2 focus:ring-brand-500"
-              >
-                {MembershipRoleSchema.options.map((role) => (
-                  <option key={role} value={role}>
-                    {role}
-                  </option>
-                ))}
-              </select>
+              <Controller
+                name="role"
+                control={control}
+                render={({ field }) => (
+                  <Select
+                    value={field.value}
+                    onValueChange={field.onChange}
+                  >
+                    <SelectTrigger id="invite-role">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {MembershipRoleSchema.options.map((role) => (
+                        <SelectItem key={role} value={role}>
+                          {role}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
               {errors.role ? (
                 <p className="text-xs text-danger-600">{errors.role.message}</p>
               ) : null}
