@@ -7,7 +7,7 @@ export class SettingsSecurityPage {
     await this.page.goto('/settings/security');
   }
 
-  /** Changes password and waits for the success message */
+  /** Changes password and waits for the redirect to /login */
   async changePassword(
     currentPassword: string,
     newPassword: string,
@@ -17,9 +17,8 @@ export class SettingsSecurityPage {
     await this.page
       .getByRole('button', { name: /Cambiar contraseña/i })
       .click();
-    await this.page
-      .getByText(/Contraseña actualizada/i)
-      .waitFor({ state: 'visible', timeout: 8_000 });
+    // Backend invalidates all sessions; app redirects to /login after ~1200ms
+    await this.page.waitForURL('**/login', { timeout: 10_000 });
   }
 
   /** Clicks "Cerrar todas las sesiones" and waits for redirect */

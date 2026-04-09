@@ -23,7 +23,7 @@ export class LoginPage {
     await this.fillEmail(email);
     await this.fillPassword(password);
     await this.submit();
-    await this.page.waitForURL('/');
+    await this.page.waitForURL('/', { timeout: 15_000 });
   }
 
   async requestMagicLink(email: string): Promise<void> {
