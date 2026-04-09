@@ -7,6 +7,7 @@ import {
 
 import {
   PrismaApiKeyRepository,
+  PrismaAuditEventRepository,
   PrismaClient,
   PrismaMembershipRepository,
   PrismaOrganizationRepository,
@@ -20,6 +21,7 @@ import {
 import { EnvService } from '../config/env.service.js';
 import {
   API_KEY_REPOSITORY,
+  AUDIT_EVENT_REPOSITORY,
   MEMBERSHIP_REPOSITORY,
   ORGANIZATION_REPOSITORY,
   SESSION_REPOSITORY,
@@ -86,6 +88,12 @@ const providers: Provider[] = [
     useFactory: (client: PrismaClient) =>
       new PrismaUnitOfWork(client, prismaTransactionAls),
   },
+  {
+    provide: AUDIT_EVENT_REPOSITORY,
+    inject: [PRISMA_CLIENT],
+    useFactory: (client: PrismaClient) =>
+      new PrismaAuditEventRepository(client, prismaTransactionAls),
+  },
 ];
 
 @Module({
@@ -98,6 +106,7 @@ const providers: Provider[] = [
     API_KEY_REPOSITORY,
     VERIFICATION_TOKEN_REPOSITORY,
     UNIT_OF_WORK,
+    AUDIT_EVENT_REPOSITORY,
   ],
 })
 export class PrismaInfraModule

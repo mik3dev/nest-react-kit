@@ -9,6 +9,7 @@ import {
   RegisterUser,
 } from '@repo/auth';
 import type {
+  AuditEventRepository,
   Clock,
   MembershipRepository,
   OrganizationRepository,
@@ -21,6 +22,7 @@ import type {
 
 import { EnvService } from '../../config/env.service.js';
 import {
+  AUDIT_EVENT_REPOSITORY,
   MEMBERSHIP_REPOSITORY,
   ORGANIZATION_REPOSITORY,
   SESSION_REPOSITORY,
@@ -116,15 +118,16 @@ export const identityProviders: Provider[] = [
   },
   {
     provide: ChangePassword,
-    inject: [USER_REPOSITORY, SESSION_REPOSITORY, UNIT_OF_WORK, PASSWORD_HASHER],
+    inject: [USER_REPOSITORY, SESSION_REPOSITORY, AUDIT_EVENT_REPOSITORY, UNIT_OF_WORK, PASSWORD_HASHER],
     useFactory: (
       users: UserRepository,
       sessions: SessionRepository,
+      auditEvents: AuditEventRepository,
       uow: UnitOfWork,
       hasher: PasswordHasher,
     ) =>
       new ChangePassword(
-        { users, sessions, uow },
+        { users, sessions, auditEvents, uow },
         { hasher },
         {},
       ),

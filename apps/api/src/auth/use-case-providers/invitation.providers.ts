@@ -6,6 +6,7 @@ import {
   type EmailSender,
 } from '@repo/auth';
 import type {
+  AuditEventRepository,
   Clock,
   MembershipRepository,
   OrganizationRepository,
@@ -16,6 +17,7 @@ import type {
 
 import { EnvService } from '../../config/env.service.js';
 import {
+  AUDIT_EVENT_REPOSITORY,
   MEMBERSHIP_REPOSITORY,
   ORGANIZATION_REPOSITORY,
   USER_REPOSITORY,
@@ -32,6 +34,7 @@ export const invitationProviders: Provider[] = [
       ORGANIZATION_REPOSITORY,
       MEMBERSHIP_REPOSITORY,
       VERIFICATION_TOKEN_REPOSITORY,
+      AUDIT_EVENT_REPOSITORY,
       TOKEN_GENERATOR,
       CLOCK,
       EMAIL_SENDER,
@@ -42,13 +45,14 @@ export const invitationProviders: Provider[] = [
       organizations: OrganizationRepository,
       memberships: MembershipRepository,
       verificationTokens: VerificationTokenRepository,
+      auditEvents: AuditEventRepository,
       tokens: TokenGenerator,
       clock: Clock,
       emailSender: EmailSender,
       env: EnvService,
     ) =>
       new InviteToOrganization(
-        { users, organizations, memberships, verificationTokens },
+        { users, organizations, memberships, verificationTokens, auditEvents },
         { tokens, clock, emailSender },
         {
           appName: env.get('EMAIL_APP_NAME'),
@@ -73,14 +77,15 @@ export const invitationProviders: Provider[] = [
   },
   {
     provide: RevokeInvitation,
-    inject: [MEMBERSHIP_REPOSITORY, VERIFICATION_TOKEN_REPOSITORY, CLOCK],
+    inject: [MEMBERSHIP_REPOSITORY, VERIFICATION_TOKEN_REPOSITORY, AUDIT_EVENT_REPOSITORY, CLOCK],
     useFactory: (
       memberships: MembershipRepository,
       verificationTokens: VerificationTokenRepository,
+      auditEvents: AuditEventRepository,
       clock: Clock,
     ) =>
       new RevokeInvitation(
-        { memberships, verificationTokens },
+        { memberships, verificationTokens, auditEvents },
         { clock },
         {} as Record<string, never>,
       ),

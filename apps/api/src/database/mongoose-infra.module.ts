@@ -8,6 +8,7 @@ import mongoose, { type Connection } from 'mongoose';
 
 import {
   MongooseApiKeyRepository,
+  MongooseAuditEventRepository,
   MongooseMembershipRepository,
   MongooseOrganizationRepository,
   MongooseSessionRepository,
@@ -20,6 +21,7 @@ import {
 import { EnvService } from '../config/env.service.js';
 import {
   API_KEY_REPOSITORY,
+  AUDIT_EVENT_REPOSITORY,
   MEMBERSHIP_REPOSITORY,
   ORGANIZATION_REPOSITORY,
   SESSION_REPOSITORY,
@@ -86,6 +88,12 @@ const providers: Provider[] = [
     useFactory: (connection: Connection) =>
       new MongooseUnitOfWork(connection, mongooseSessionAls),
   },
+  {
+    provide: AUDIT_EVENT_REPOSITORY,
+    inject: [MONGOOSE_CONNECTION],
+    useFactory: (connection: Connection) =>
+      new MongooseAuditEventRepository(connection, mongooseSessionAls),
+  },
 ];
 
 @Module({
@@ -98,6 +106,7 @@ const providers: Provider[] = [
     API_KEY_REPOSITORY,
     VERIFICATION_TOKEN_REPOSITORY,
     UNIT_OF_WORK,
+    AUDIT_EVENT_REPOSITORY,
   ],
 })
 export class MongooseInfraModule

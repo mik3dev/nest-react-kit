@@ -11,6 +11,7 @@ import {
   UpdateOrganization,
 } from '@repo/auth';
 import type {
+  AuditEventRepository,
   Clock,
   MembershipRepository,
   OrganizationRepository,
@@ -23,6 +24,7 @@ import type {
 } from '@repo/core';
 
 import {
+  AUDIT_EVENT_REPOSITORY,
   MEMBERSHIP_REPOSITORY,
   ORGANIZATION_REPOSITORY,
   SESSION_REPOSITORY,
@@ -108,15 +110,15 @@ export const organizationProviders: Provider[] = [
   },
   {
     provide: UpdateMemberRole,
-    inject: [MEMBERSHIP_REPOSITORY],
-    useFactory: (memberships: MembershipRepository) =>
-      new UpdateMemberRole({ memberships }, {}, {}),
+    inject: [MEMBERSHIP_REPOSITORY, AUDIT_EVENT_REPOSITORY],
+    useFactory: (memberships: MembershipRepository, auditEvents: AuditEventRepository) =>
+      new UpdateMemberRole({ memberships, auditEvents }, {}, {}),
   },
   {
     provide: RemoveMember,
-    inject: [MEMBERSHIP_REPOSITORY],
-    useFactory: (memberships: MembershipRepository) =>
-      new RemoveMember({ memberships }, {}, {}),
+    inject: [MEMBERSHIP_REPOSITORY, AUDIT_EVENT_REPOSITORY],
+    useFactory: (memberships: MembershipRepository, auditEvents: AuditEventRepository) =>
+      new RemoveMember({ memberships, auditEvents }, {}, {}),
   },
   {
     provide: ListOrganizationMembers,
@@ -126,22 +128,24 @@ export const organizationProviders: Provider[] = [
   },
   {
     provide: UpdateOrganization,
-    inject: [ORGANIZATION_REPOSITORY, MEMBERSHIP_REPOSITORY],
+    inject: [ORGANIZATION_REPOSITORY, MEMBERSHIP_REPOSITORY, AUDIT_EVENT_REPOSITORY],
     useFactory: (
       organizations: OrganizationRepository,
       memberships: MembershipRepository,
-    ) => new UpdateOrganization({ organizations, memberships }, {}, {}),
+      auditEvents: AuditEventRepository,
+    ) => new UpdateOrganization({ organizations, memberships, auditEvents }, {}, {}),
   },
   {
     provide: TransferOrganizationOwnership,
-    inject: [MEMBERSHIP_REPOSITORY, ORGANIZATION_REPOSITORY, UNIT_OF_WORK],
+    inject: [MEMBERSHIP_REPOSITORY, ORGANIZATION_REPOSITORY, AUDIT_EVENT_REPOSITORY, UNIT_OF_WORK],
     useFactory: (
       memberships: MembershipRepository,
       organizations: OrganizationRepository,
+      auditEvents: AuditEventRepository,
       uow: UnitOfWork,
     ) =>
       new TransferOrganizationOwnership(
-        { memberships, organizations },
+        { memberships, organizations, auditEvents },
         {},
         { uow },
       ),
