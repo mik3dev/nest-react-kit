@@ -85,8 +85,11 @@ describe('Token auth pages', () => {
     it('redirects to dashboard on successful consume', async () => {
       vi.spyOn(authApi, 'consumeMagicLink').mockResolvedValue({ ok: true });
       renderAt('/magic-link?token=abc');
-      await waitFor(() =>
-        expect(screen.getByText(/dashboard/i)).toBeInTheDocument(),
+      // The page delays the navigate by ~1200ms so the user sees the
+      // success feedback before the router transitions. Allow extra time.
+      await waitFor(
+        () => expect(screen.getByText(/dashboard/i)).toBeInTheDocument(),
+        { timeout: 3000 },
       );
     });
 

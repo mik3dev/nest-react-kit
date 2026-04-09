@@ -146,3 +146,56 @@ export function useAcceptInvitation(): UseMutationResult<
     mutationFn: acceptInvitation,
   });
 }
+
+/**
+ * Query-based variant of email verification confirmation.
+ *
+ * Rationale: the mutation + useEffect pattern previously used in
+ * VerifyEmailPage was fragile under React 18 StrictMode — the UI could
+ * get stuck in the pending state even after the backend succeeded.
+ * `useQuery` is idempotent by design (keyed by token), handles the double
+ * render cleanly, and automatically caches the result so that navigating
+ * back to the page does not re-trigger the call.
+ *
+ * The queryFn still hits a POST endpoint — breaking the REST convention
+ * that queries should be GET — but that is an acceptable trade-off:
+ * from the client's point of view the operation is "given this token,
+ * what is the result?" which is query-shaped.
+ */
+export function useVerifyEmailQuery(
+  token: string,
+): UseQueryResult<{ ok: true }, ApiError> {
+  return useQuery<{ ok: true }, ApiError>({
+    queryKey: ['verify-email', token],
+    queryFn: () => confirmEmailVerification({ token }),
+    enabled: token.length > 0,
+    retry: false,
+    staleTime: Infinity,
+    gcTime: Infinity,
+  });
+}
+
+/**
+ * Query-based variant of magic link consumption. See useVerifyEmailQuery
+ * for the rationale.
+ *
+ * On success, invalidates the `['me']` query so that the subsequent
+ * navigation to `/` picks up the new authenticated session.
+ */
+export function useConsumeMagicLinkQuery(
+  token: string,
+): UseQueryResult<{ ok: true }, ApiError> {
+  const qc = useQueryClient();
+  return useQuery<{ ok: true }, ApiError>({
+    queryKey: ['consume-magic-link', token],
+    queryFn: async () => {
+      const result = await consumeMagicLink({ token });
+      await qc.invalidateQueries({ queryKey: ME_QUERY_KEY });
+      return result;
+    },
+    enabled: token.length > 0,
+    retry: false,
+    staleTime: Infinity,
+    gcTime: Infinity,
+  });
+}

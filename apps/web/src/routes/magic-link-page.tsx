@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { Alert, AlertDescription } from '../components/ui/alert.js';
@@ -10,30 +10,24 @@ import {
   CardHeader,
   CardTitle,
 } from '../components/ui/card.js';
-import { useConsumeMagicLink } from '../features/auth/hooks.js';
+import { useConsumeMagicLinkQuery } from '../features/auth/hooks.js';
 import { errorMessage } from '../lib/error-messages.js';
+
+const REDIRECT_DELAY_MS = 1200;
 
 export function MagicLinkPage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const token = params.get('token') ?? '';
-  const mutation = useConsumeMagicLink();
-  const firedRef = useRef(false);
+  const query = useConsumeMagicLinkQuery(token);
 
   useEffect(() => {
-    if (!token) return;
-    if (firedRef.current) return;
-    firedRef.current = true;
-    mutation.mutate(
-      { token },
-      {
-        onSuccess: () => {
-          navigate('/', { replace: true });
-        },
-      },
-    );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, navigate]);
+    if (!query.isSuccess) return;
+    const timer = setTimeout(() => {
+      navigate('/', { replace: true });
+    }, REDIRECT_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [query.isSuccess, navigate]);
 
   if (!token) {
     return (
@@ -51,25 +45,23 @@ export function MagicLinkPage() {
     );
   }
 
+  const description = query.isPending
+    ? 'Procesando tu enlace mágico…'
+    : query.isSuccess
+      ? 'Listo. Entrando a tu cuenta…'
+      : 'Tu enlace no pudo ser procesado.';
+
   return (
     <Card className="w-full border-0 shadow-none">
       <CardHeader>
         <CardTitle>Iniciando sesión</CardTitle>
-        <CardDescription>
-          {mutation.isPending
-            ? 'Procesando tu enlace mágico…'
-            : mutation.isError
-              ? 'Tu enlace no pudo ser procesado.'
-              : 'Listo.'}
-        </CardDescription>
+        <CardDescription>{description}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        {mutation.isError ? (
+        {query.isError ? (
           <>
             <Alert variant="danger">
-              <AlertDescription>
-                {errorMessage(mutation.error)}
-              </AlertDescription>
+              <AlertDescription>{errorMessage(query.error)}</AlertDescription>
             </Alert>
             <Button asChild variant="secondary" className="w-full">
               <Link to="/login">Volver al login</Link>
