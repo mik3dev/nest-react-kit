@@ -17,5 +17,6 @@ export interface VerificationToken {
   metadata: Record<string, unknown>;
   expiresAt: Timestamp;
   consumedAt: Timestamp | null;
+  revokedAt: Timestamp | null;
   createdAt: Timestamp;
 }

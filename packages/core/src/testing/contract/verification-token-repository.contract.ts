@@ -201,5 +201,160 @@ export function describeVerificationTokenRepositoryContract(
     it('consume is idempotent on missing id', async () => {
       await expect(ctx.verificationTokens.consume('nope')).resolves.toBeUndefined();
     });
+
+    describe('listPendingByOrganizationAndPurpose', () => {
+      it('returns empty array when no invitations exist', async () => {
+        const result = await ctx.verificationTokens.listPendingByOrganizationAndPurpose(
+          'org-none',
+          'organization_invitation',
+          new Date(),
+        );
+        expect(result).toEqual([]);
+      });
+
+      it('returns one pending invitation', async () => {
+        const now = new Date();
+        const created = await ctx.verificationTokens.create({
+          purpose: 'organization_invitation',
+          hashedToken: 'pending-inv-1',
+          userId: null,
+          email: 'invited@example.com',
+          organizationId: 'org-list-1',
+          metadata: { role: 'member', inviterUserId: 'u1' },
+          expiresAt: new Date(now.getTime() + 86_400_000),
+        });
+        const result = await ctx.verificationTokens.listPendingByOrganizationAndPurpose(
+          'org-list-1',
+          'organization_invitation',
+          now,
+        );
+        expect(result).toHaveLength(1);
+        expect(result[0]!.id).toBe(created.id);
+        expect(result[0]!.email).toBe('invited@example.com');
+      });
+
+      it('filters out consumed invitations', async () => {
+        const now = new Date();
+        const created = await ctx.verificationTokens.create({
+          purpose: 'organization_invitation',
+          hashedToken: 'consumed-inv-2',
+          userId: null,
+          email: 'consumed@example.com',
+          organizationId: 'org-list-2',
+          metadata: {},
+          expiresAt: new Date(now.getTime() + 86_400_000),
+        });
+        await ctx.verificationTokens.consume(created.id);
+        const result = await ctx.verificationTokens.listPendingByOrganizationAndPurpose(
+          'org-list-2',
+          'organization_invitation',
+          now,
+        );
+        expect(result).toHaveLength(0);
+      });
+
+      it('filters out revoked invitations', async () => {
+        const now = new Date();
+        const created = await ctx.verificationTokens.create({
+          purpose: 'organization_invitation',
+          hashedToken: 'revoked-inv-3',
+          userId: null,
+          email: 'revoked@example.com',
+          organizationId: 'org-list-3',
+          metadata: {},
+          expiresAt: new Date(now.getTime() + 86_400_000),
+        });
+        await ctx.verificationTokens.revoke(created.id, now);
+        const result = await ctx.verificationTokens.listPendingByOrganizationAndPurpose(
+          'org-list-3',
+          'organization_invitation',
+          now,
+        );
+        expect(result).toHaveLength(0);
+      });
+
+      it('filters out expired invitations', async () => {
+        const now = new Date();
+        await ctx.verificationTokens.create({
+          purpose: 'organization_invitation',
+          hashedToken: 'expired-inv-4',
+          userId: null,
+          email: 'expired@example.com',
+          organizationId: 'org-list-4',
+          metadata: {},
+          expiresAt: new Date(now.getTime() - 1_000),
+        });
+        const result = await ctx.verificationTokens.listPendingByOrganizationAndPurpose(
+          'org-list-4',
+          'organization_invitation',
+          now,
+        );
+        expect(result).toHaveLength(0);
+      });
+
+      it('filters out invitations for another organization', async () => {
+        const now = new Date();
+        await ctx.verificationTokens.create({
+          purpose: 'organization_invitation',
+          hashedToken: 'other-org-inv-5',
+          userId: null,
+          email: 'other@example.com',
+          organizationId: 'org-other-5',
+          metadata: {},
+          expiresAt: new Date(now.getTime() + 86_400_000),
+        });
+        const result = await ctx.verificationTokens.listPendingByOrganizationAndPurpose(
+          'org-list-5',
+          'organization_invitation',
+          now,
+        );
+        expect(result).toHaveLength(0);
+      });
+
+      it('filters out tokens with different purpose', async () => {
+        const now = new Date();
+        const user = await seedUser(ctx, '-purpose');
+        await ctx.verificationTokens.create({
+          purpose: 'magic_link',
+          hashedToken: 'magic-link-inv-6',
+          userId: user.id,
+          email: null,
+          organizationId: 'org-list-6',
+          metadata: {},
+          expiresAt: new Date(now.getTime() + 86_400_000),
+        });
+        const result = await ctx.verificationTokens.listPendingByOrganizationAndPurpose(
+          'org-list-6',
+          'organization_invitation',
+          now,
+        );
+        expect(result).toHaveLength(0);
+      });
+    });
+
+    describe('revoke', () => {
+      it('marks revokedAt on the token', async () => {
+        const now = new Date();
+        const created = await ctx.verificationTokens.create({
+          purpose: 'organization_invitation',
+          hashedToken: 'to-revoke-1',
+          userId: null,
+          email: 'revokeme@example.com',
+          organizationId: 'org-revoke-1',
+          metadata: {},
+          expiresAt: new Date(now.getTime() + 86_400_000),
+        });
+        expect(created.revokedAt).toBeNull();
+        await ctx.verificationTokens.revoke(created.id, now);
+        const after = await ctx.verificationTokens.findById(created.id);
+        expect(after?.revokedAt).not.toBeNull();
+      });
+
+      it('revoke is idempotent on missing id', async () => {
+        await expect(
+          ctx.verificationTokens.revoke('nope', new Date()),
+        ).resolves.toBeUndefined();
+      });
+    });
   });
 }
