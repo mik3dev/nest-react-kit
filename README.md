@@ -12,33 +12,41 @@ Supports **Prisma** (SQLite, PostgreSQL, MySQL) and **Mongoose** (MongoDB) as in
 | Layer | Tech |
 |---|---|
 | Monorepo | pnpm workspaces + Turborepo |
-| Backend | NestJS 10, ESM, SWC |
-| Frontend | React 18, Vite 6, TanStack Query v5, React Router v7, Tailwind v3 |
+| Backend | NestJS 11, ESM, SWC |
+| Frontend | React 19, Vite 8, TanStack Query v5, React Router v7, Tailwind v4 |
 | Validation | Zod DTOs shared between backend and frontend |
 | Auth | JWT (jose) + httpOnly cookies + CSRF double-submit + refresh rotation |
 | Testing | Vitest (200+ unit/integration), Playwright (15 E2E) |
 | Database | Prisma (SQL) or Mongoose (MongoDB), real transactions via AsyncLocalStorage |
 
-## Quick start
+## Create a new project
 
 **Requirements:** Node >= 20, pnpm 9.12.0
 
 ```bash
-git clone <repo-url> && cd nest-react-kit
-./scripts/dev-setup.sh     # copies .env, installs deps, pushes DB schema
-pnpm dev                   # starts API (port 3000) + Web (port 5173)
-```
-
-Or manually:
-
-```bash
-cp .env.example .env       # edit as needed
-pnpm install
-pnpm --filter @repo/db-prisma exec prisma db push
+npx degit mik3dev/nest-react-kit my-project
+cd my-project
+./scripts/init-project.sh my-project @myapp
 pnpm dev
 ```
 
+The init script will:
+- Rename `nest-react-kit` → `my-project` and `@repo/*` → `@myapp/*` across all files
+- Clean boilerplate docs (`docs/superpowers/plans/` and `specs/`)
+- Generate `.env` from `.env.example`
+- Install dependencies, generate Prisma client, push DB schema
+- Initialize a fresh git repo with an initial commit
+
 Open http://localhost:5173 to register your first user.
+
+## Quick start (existing clone)
+
+If you already cloned or forked the repo directly:
+
+```bash
+./scripts/dev-setup.sh     # copies .env, installs deps, pushes DB schema
+pnpm dev                   # starts API (port 3000) + Web (port 5173)
+```
 
 ## Workspace layout
 
