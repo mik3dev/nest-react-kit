@@ -6,9 +6,12 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module.js';
 import { EnvService } from './config/env.service.js';
 
-async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+let app: NestExpressApplication | null = null;
 
+async function bootstrap() {
+  app = await NestFactory.create<NestExpressApplication>(AppModule);
+
+  app.enableShutdownHooks();
   app.use(helmet());
 
   const env = app.get(EnvService);
@@ -29,6 +32,16 @@ async function bootstrap() {
   // eslint-disable-next-line no-console
   console.log(`[api] listening on http://localhost:${port}`);
 }
+
+async function shutdown() {
+  if (app) {
+    await app.close();
+    app = null;
+  }
+}
+
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);
 
 bootstrap().catch((err) => {
   // eslint-disable-next-line no-console
