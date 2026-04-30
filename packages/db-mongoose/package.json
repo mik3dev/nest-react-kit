@@ -17,7 +17,7 @@
   },
   "dependencies": {
     "@repo/core": "workspace:*",
-    "mongoose": "^8.23.0",
+    "mongoose": "^8.23.1",
     "ulid": "^2.4.0"
   },
   "devDependencies": {
