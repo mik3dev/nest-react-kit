@@ -20,7 +20,7 @@
     "@react-email/render": "^1.4.0",
     "@react-email/tailwind": "^1.2.2",
     "@repo/design-tokens": "workspace:*",
-    "react": "^19.2.5"
+    "react": "^19.2.6"
   },
   "devDependencies": {
     "@types/react": "^19.2.14",
