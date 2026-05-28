@@ -17,11 +17,11 @@
   },
   "dependencies": {
     "@repo/core": "workspace:*",
-    "mongoose": "^8.23.0",
+    "mongoose": "^8.24.0",
     "ulid": "^2.4.0"
   },
   "devDependencies": {
-    "@types/node": "^22.19.17",
+    "@types/node": "^22.19.19",
     "@vitest/coverage-v8": "^2.1.9",
     "mongodb-memory-server": "^10.4.3",
     "typescript": "^5.9.3",
