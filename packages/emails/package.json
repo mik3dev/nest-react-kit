@@ -20,10 +20,10 @@
     "@react-email/render": "^1.4.0",
     "@react-email/tailwind": "^1.2.2",
     "@repo/design-tokens": "workspace:*",
-    "react": "^19.2.5"
+    "react": "^19.2.7"
   },
   "devDependencies": {
-    "@types/react": "^19.2.14",
+    "@types/react": "^19.2.17",
     "@vitest/coverage-v8": "^2.1.9",
     "typescript": "^5.9.3",
     "vitest": "^2.1.9"

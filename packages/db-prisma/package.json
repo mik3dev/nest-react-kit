@@ -23,7 +23,7 @@
     "ulid": "^2.4.0"
   },
   "devDependencies": {
-    "@types/node": "^22.19.17",
+    "@types/node": "^22.19.21",
     "@vitest/coverage-v8": "^2.1.9",
     "prisma": "^6.19.3",
     "typescript": "^5.9.3",
